@@ -9,27 +9,46 @@ import android.os.Looper
 import kotlin.math.sqrt
 
 /**
- * Records from the microphone while you speak, then transcribes it with on-device Whisper when you tap ✓.
- * Whisper works on a finished recording, so there is no live text; the waveform shows you're being heard.
+ * Records from the microphone and transcribes on the phone (Whisper or Parakeet).
+ * While you talk, finished pieces (cut at pauses by [Segmenter]) are transcribed one by one on a worker
+ * thread and shown through onPartial; when you tap ✓ only the last piece is left to do.
+ * Cancel drops everything. [recorded] keeps a copy of all audio for optional cloud transcription.
  */
 class LocalDictation(
     private val ctx: Context,
     private val cb: Dictation.Callback,
-    private val spec: ModelSpec
+    private val spec: ModelSpec,
+    private val keepAudio: Boolean = false
 ) : SpeechEngine {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var recording = false
     @Volatile private var cancelled = false
     private var recorder: Thread? = null
-    private var samples = FloatArray(16_000 * 30)
-    private var count = 0
+    private val segmenter = Segmenter()
+    private var queue: TranscriptQueue? = null
+    private var total = 0
+
+    private var audio = FloatArray(0)
+    private var audioCount = 0
+
+    /** All recorded audio (16 kHz mono floats), only when [keepAudio] is on. Read it after onFinal. */
+    @Synchronized
+    fun recorded(): FloatArray = audio.copyOf(audioCount)
 
     override fun start() {
         cancelled = false
         recording = true
-        count = 0
+        total = 0
+        audioCount = 0
+        queue = TranscriptQueue(
+            transcribe = { LocalSpeech.transcribe(ctx, spec, it) },
+            post = { main.post(it) },
+            onPartial = { cb.onPartial(it) },
+            onFinal = { cb.onFinal(it) },
+            onError = { cb.onError(it) }
+        )
         // Load the model while the user is still talking, so transcription starts right away.
-        Thread { try { LocalWhisper.get(ctx, spec) } catch (_: Throwable) {} }.start()
+        Thread { try { LocalSpeech.get(ctx, spec) } catch (_: Throwable) {} }.start()
         recorder = Thread { record() }.also { it.start() }
     }
 
@@ -57,13 +76,18 @@ class LocalDictation(
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
                 var sum = 0.0
+                val take = minOf(n, limit - total).coerceAtLeast(0)
+                val chunk = FloatArray(take)
                 for (i in 0 until n) {
                     val v = buf[i] / 32768f
                     sum += v * v
-                    if (count < limit) {
-                        if (count == samples.size) samples = samples.copyOf(samples.size * 2)
-                        samples[count++] = v
-                    }
+                    if (i < take) chunk[i] = v
+                }
+                total += take
+                if (take > 0) {
+                    if (keepAudio) keep(chunk)
+                    val done = synchronized(segmenter) { segmenter.feed(chunk) }
+                    for (s in done) queue?.submit(s)
                 }
                 val level = (sqrt(sum / n).toFloat() * 8f).coerceIn(0f, 1f)
                 main.post { if (recording && !cancelled) cb.onLevel(level) }
@@ -74,22 +98,27 @@ class LocalDictation(
         }
     }
 
+    @Synchronized
+    private fun keep(chunk: FloatArray) {
+        if (audioCount + chunk.size > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, audioCount + chunk.size, 16_000 * 30))
+        chunk.copyInto(audio, audioCount)
+        audioCount += chunk.size
+    }
+
     override fun stop() {
         recording = false
+        val q = queue
         Thread {
             recorder?.join(2000)
             if (cancelled) return@Thread
-            try {
-                val text = LocalWhisper.transcribe(ctx, spec, samples.copyOf(count))
-                if (!cancelled) main.post { cb.onFinal(text) }
-            } catch (e: Throwable) {
-                if (!cancelled) main.post { cb.onError("Whisper failed: ${(e.message ?: e.javaClass.simpleName).take(60)}") }
-            }
+            val tail = synchronized(segmenter) { segmenter.flush() }
+            q?.finish(tail)
         }.start()
     }
 
     override fun cancel() {
         cancelled = true
         recording = false
+        queue?.cancel()
     }
 }

@@ -91,7 +91,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // Whisper holds a few hundred MB; give it back when Android is short of memory. It reloads on the next use.
-        if (level >= TRIM_MEMORY_RUNNING_LOW) LocalWhisper.release()
+        if (level >= TRIM_MEMORY_RUNNING_LOW) LocalSpeech.release()
     }
 
     private fun localSpec(): ModelSpec? {
@@ -102,12 +102,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun preloadWhisper() {
         val spec = localSpec() ?: return
-        Thread { try { LocalWhisper.get(applicationContext, spec) } catch (_: Throwable) {} }.start()
+        LocalSpeech.preload(applicationContext, spec)
     }
 
     override fun onDestroy() {
         engine?.cancel()
-        LocalWhisper.release()
+        LocalSpeech.release()
         main.removeCallbacksAndMessages(null)
         if (::wm.isInitialized) hide()
         super.onDestroy()
@@ -385,9 +385,16 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.removeCallbacks(expireUndo)
         state = State.LISTENING
         wave.clear()
-        val spec = localSpec()
+        engine?.cancel()   // never let an older engine deliver into this dictation
+        var spec = localSpec()
+        var note: String? = null
+        if (spec != null && LocalSpeech.loadCrashed(this, spec)) {
+            // Loading this model killed the app last time (usually not enough memory): don't try again silently.
+            note = "${spec.title} didn't load last time. Using the phone's recognizer."
+            spec = null
+        }
         engine = if (spec != null) LocalDictation(applicationContext, this, spec) else Dictation(this, this)
-        setBubble(if (editing) "Say how to change the selected text" else "Listening…")
+        setBubble(note ?: if (editing) "Say how to change the selected text" else "Listening…")
         applyState()
         engine?.start()
     }

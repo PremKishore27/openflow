@@ -10,7 +10,16 @@ import java.security.MessageDigest
 /** One downloadable file of a speech model. [sha256] is null for small text files. */
 data class ModelFile(val name: String, val bytes: Long, val sha256: String?)
 
-/** An English-only Whisper model in sherpa-onnx's int8 format (MIT licence, hosted on Hugging Face). */
+/** How sherpa-onnx runs a model. */
+enum class ModelKind { WHISPER, NEMO_TRANSDUCER }
+
+/** Whether this phone has enough memory for a model. WARN: show a warning before download (it may still work). */
+enum class MemoryAdvice { OK, WARN }
+
+/**
+ * An English speech model in sherpa-onnx's int8 format, hosted on Hugging Face.
+ * [minRamBytes]: below this total RAM (as Android reports it) the app warns before download; 0 = never warn.
+ */
 data class ModelSpec(
     val id: String,
     val title: String,
@@ -18,9 +27,14 @@ data class ModelSpec(
     val repo: String,
     val encoder: ModelFile,
     val decoder: ModelFile,
-    val tokens: ModelFile
+    val tokens: ModelFile,
+    val kind: ModelKind = ModelKind.WHISPER,
+    val joiner: ModelFile? = null,
+    val license: String = "MIT",
+    val attribution: String? = null,
+    val minRamBytes: Long = 0L
 ) {
-    val files get() = listOf(encoder, decoder, tokens)
+    val files get() = listOfNotNull(encoder, decoder, joiner, tokens)
     val totalBytes get() = files.sumOf { it.bytes }
     val totalMb get() = (totalBytes / 1_000_000L).toInt()
 }
@@ -46,9 +60,43 @@ object Models {
         tokens = ModelFile("base.en-tokens.txt", 835_554L, null)
     )
 
-    val all = listOf(SMALL, BASE)
+    /** NVIDIA Parakeet TDT 0.6B v2 (English). CC-BY-4.0: the attribution must be shown in the app. */
+    val PARAKEET = ModelSpec(
+        id = "parakeet-tdt-0.6b-v2",
+        title = "Parakeet TDT 0.6B",
+        blurb = "Fast and very accurate. Needs a phone with 6 GB of memory",
+        repo = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+        encoder = ModelFile("encoder.int8.onnx", 652_282_309L, "92a10bd9c23936ea0566c29f963bc57c2a5df4261b6a8921c39abea66557ca8b"),
+        decoder = ModelFile("decoder.int8.onnx", 7_257_753L, "4d097bae3bac5c96018d5293ba39f1b657296102b142affda40378f38b020f41"),
+        joiner = ModelFile("joiner.int8.onnx", 1_739_080L, "77a29f3e5ac7d37074e0af465391b80f314015d5b97f0f90c6c7767f1d56f428"),
+        tokens = ModelFile("tokens.txt", 9_384L, null),
+        kind = ModelKind.NEMO_TRANSDUCER,
+        license = "CC-BY-4.0",
+        attribution = "Parakeet TDT 0.6B v2 by NVIDIA, licensed CC-BY-4.0 " +
+            "(https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), converted to int8 ONNX for sherpa-onnx.",
+        // "6 GB" phones report about 5.2 to 5.7 GB of total memory, so the line sits at 5 GB reported.
+        minRamBytes = 5_000_000_000L
+    )
 
-    fun byId(id: String) = all.firstOrNull { it.id == id } ?: SMALL
+    val all = listOf(SMALL, BASE, PARAKEET)
+
+    /** Stays Whisper Small until Parakeet has been tried on a real phone. */
+    val DEFAULT = SMALL
+
+    fun byId(id: String) = all.firstOrNull { it.id == id } ?: DEFAULT
+
+    /** [totalRamBytes] is ActivityManager.MemoryInfo.totalMem; 0 or less means unknown (no warning). */
+    fun memoryAdvice(spec: ModelSpec, totalRamBytes: Long): MemoryAdvice =
+        if (spec.minRamBytes > 0 && totalRamBytes > 0 && totalRamBytes < spec.minRamBytes) MemoryAdvice.WARN
+        else MemoryAdvice.OK
+
+    /** Total memory of this phone in bytes, as Android reports it. */
+    fun totalRam(ctx: Context): Long = try {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem
+    } catch (_: Exception) { 0L }
+
+    fun memoryAdvice(ctx: Context, spec: ModelSpec): MemoryAdvice = memoryAdvice(spec, totalRam(ctx))
 
     fun dir(ctx: Context, spec: ModelSpec) = File(ctx.filesDir, "models/${spec.id}")
 
@@ -59,7 +107,7 @@ object Models {
         spec.files.all { f -> file(ctx, spec, f).let { it.isFile && it.length() == f.bytes } }
 
     fun delete(ctx: Context, spec: ModelSpec) {
-        LocalWhisper.release()
+        LocalSpeech.release()
         dir(ctx, spec).deleteRecursively()
     }
 }
