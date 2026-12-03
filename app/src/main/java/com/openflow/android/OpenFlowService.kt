@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -452,22 +453,37 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (node == null) { idle("No text field to type into", 3000); return }
         val (s, _) = selection(node)
         val before = fieldText(node).substring(0, s).takeLast(300)
-        val style = prefs.appStyles()[pkg] ?: "default"
+        val style = prefs.styleFor(pkg)
         val dict = prefs.dictionary()
-        val cleaned = Cleanup.clean(text, dict, prefs.snippets(), style, prefs.spoken)
-        val protectedWords = dict.values.filter { it.isNotBlank() }
-            .map { it.trim().split(Regex("\\s+")).first() }.toSet()
+        val vocab = prefs.vocabulary()
+        val result = Cleanup.process(text, dict, prefs.snippets(), style, prefs.spoken, vocab, prefs.pressEnter)
+        val cleaned = result.text
+        val submit = result.submit
+        val protectedWords = Cleanup.protectedWords(dict, emptyMap(), vocab)
 
+        if (cleaned.isEmpty()) {
+            if (submit) { pressImeEnter(node); idle() } else idle("Didn't catch that", 2000)
+            return
+        }
         if (prefs.polish && prefs.apiKey.isNotBlank()) {
             setBubble("Polishing…")
             val ctx = if (prefs.sendContext) before else null
             Thread {
                 val polished = Llm.polish(cleaned, style, ctx, prefs) ?: cleaned
-                main.post { insert(ContextFit.fit(polished, before, protectedWords)) }
+                main.post { insert(ContextFit.fit(polished, before, protectedWords), submit) }
             }.start()
         } else {
-            insert(ContextFit.fit(cleaned, before, protectedWords))
+            insert(ContextFit.fit(cleaned, before, protectedWords), submit)
         }
+    }
+
+    /** "press enter": the keyboard's enter / send action. Only Android 11+ lets an accessibility service do this. */
+    private fun pressImeEnter(node: AccessibilityNodeInfo?): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return false
+        val n = findEditable() ?: node ?: return false
+        return try {
+            n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+        } catch (_: Exception) { false }
     }
 
     private fun handleEdit(instruction: String) {
@@ -501,11 +517,15 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         return ok
     }
 
-    private fun insert(text: String) {
+    private fun insert(text: String, submit: Boolean = false) {
         val node = findEditable() ?: target
         if (node == null) { idle("Couldn't write to the field", 3000); return }
         val start = selection(node).first
         if (!replaceSelection(text)) { idle("Couldn't write to the field", 3000); return }
+        if (submit) {
+            if (pressImeEnter(node)) { idle(); return }
+            if (Build.VERSION.SDK_INT < 30) { idle("Press enter needs Android 11 or newer", 3000); return }
+        }
         undoStart = start
         undoText = text
         main.removeCallbacks(expireUndo)

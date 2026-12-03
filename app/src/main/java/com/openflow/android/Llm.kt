@@ -28,6 +28,7 @@ object Llm {
 
     private fun tone(style: String) = when (style) {
         "casual" -> "casual and conversational, like a chat message"
+        "very casual" -> "very casual, like a quick text to a friend"
         "formal" -> "professional and polite, like an email to a colleague"
         else -> "neutral and natural"
     }

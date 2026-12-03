@@ -62,13 +62,31 @@ class Prefs(ctx: Context) {
         get() = sp.getString("snippets", "my email = you@example.com") ?: ""
         set(v) { sp.edit().putString("snippets", v).apply() }
 
+    /**
+     * Per-app overrides, "package = style" per line. They win over the app's category style.
+     * 0.13's untouched default list is read as empty: the category styles give the same result.
+     */
     var appStylesText: String
-        get() = sp.getString(
-            "appStyles",
-            "com.whatsapp = casual\norg.telegram.messenger = casual\ncom.google.android.apps.messaging = casual\n" +
-                "com.Slack = casual\ncom.google.android.gm = formal\ncom.microsoft.office.outlook = formal"
-        ) ?: ""
+        get() = Styles.migrateAppStyles(sp.getString("appStyles", "") ?: "")
         set(v) { sp.edit().putString("appStyles", v).apply() }
+
+    /** Style for a whole category of apps ("default", "formal", "casual", "very casual"). Key: style_<category key>. */
+    fun categoryStyle(cat: AppCategory): String =
+        Styles.normalise(sp.getString("style_${cat.key}", null)) ?: Styles.CATEGORY_DEFAULTS.getValue(cat)
+
+    fun setCategoryStyle(cat: AppCategory, style: String) {
+        sp.edit().putString("style_${cat.key}", Styles.normalise(style) ?: Styles.DEFAULT).apply()
+    }
+
+    fun categoryStyles(): Map<AppCategory, String> = AppCategory.values().associateWith { categoryStyle(it) }
+
+    /** The style to use when typing into the app with this package name. */
+    fun styleFor(pkg: String): String = Styles.styleFor(pkg, appStyles(), categoryStyles())
+
+    /** Saying "press enter" at the very end sends the message (Android 11 and newer). Off by default. */
+    var pressEnter: Boolean
+        get() = sp.getBoolean("pressEnter", false)
+        set(v) { sp.edit().putBoolean("pressEnter", v).apply() }
 
     /** Where you left the floating icon, as fractions of the screen (centre x, bottom y). One per keyboard state. */
     fun overlayPos(keyboardOpen: Boolean): Pair<Float, Float>? {
@@ -88,6 +106,8 @@ class Prefs(ctx: Context) {
     }
 
     fun dictionary() = parseMap(dictionaryText)
+    /** Dictionary lines without "=": words to spell exactly as written. */
+    fun vocabulary() = Formatting.parseVocabulary(dictionaryText)
     fun snippets() = parseMap(snippetsText)
     fun appStyles() = parseMap(appStylesText)
 

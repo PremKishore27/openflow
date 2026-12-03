@@ -26,14 +26,20 @@ object Cleanup {
     private val DUP_PUNCT = Regex("([,.!?;:])\\1+")
     private val LEADING_PUNCT = Regex("^[,.;:\\s]+")
     private val LONE_I = Regex("\\bi\\b(?!\\.)")
-    private val SENTENCE_START = Regex("""(^|[.!?]\s+|\n)([a-z][\w']*)""")
+    private val SENTENCE_START = Regex("""(^(?:- )?|[.!?]\s+|\n(?:- )?)([a-z][\w']*)""")
     private val FIRST_WORD_BREAK = Regex("""^[^,.!?;\n]+""")
     private val WHITESPACE = Regex("\\s+")
+    // "a period of time", "the new line of phones": the word is meant, not the punctuation.
+    private val DETERMINER_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|one|per|my|your|our)\s*$""", I)
+    private val OF_AFTER = Regex("""^\s*of\b""", I)
 
     fun spokenPunctuation(text: String): String {
         var t = text
         for ((rx, rep) in SPOKEN_RES) {
-            t = rx.replace(t) { m ->
+            val src = t
+            t = rx.replace(src) { m ->
+                if (DETERMINER_BEFORE.containsMatchIn(src.substring(0, m.range.first)) ||
+                    OF_AFTER.containsMatchIn(src.substring(m.range.last + 1))) return@replace m.value
                 val lead = m.groupValues[1]
                 if (rep.startsWith("\n")) (if (lead == "." || lead == "?" || lead == "!") lead else "") + rep else rep
             }
@@ -105,33 +111,58 @@ object Cleanup {
         return t
     }
 
-    fun applyStyle(text: String, style: String): String {
-        if (style == "casual" && !text.contains('\n') && Regex("[.!?]").findAll(text).count() <= 1) {
-            return text.replace(Regex("""\.$"""), "")
-        }
-        return text
-    }
+    fun applyStyle(text: String, style: String): String = Styles.apply(text, style)
 
     fun clean(
         text: String,
         dictionary: Map<String, String> = emptyMap(),
         snippets: Map<String, String> = emptyMap(),
         style: String = "default",
-        spoken: Boolean = true
+        spoken: Boolean = true,
+        vocabulary: List<String> = emptyList()
     ): String {
-        var t = text
-        if (spoken) t = spokenPunctuation(t)
+        var t = Formatting.removeArtefacts(text)
+        if (spoken) {
+            t = spokenPunctuation(t)
+            t = Formatting.spokenCommands(t)
+        }
         t = scratchThat(t)
+        t = Formatting.likeForLike(t)
         t = selfCorrect(t)
         t = removeFillers(t)
         t = removeStutters(t)
-        val protectedWords = (dictionary.values + snippets.values)
-            .filter { it.isNotBlank() }
-            .map { it.trim().split(WHITESPACE).first() }
-            .toSet()
+        t = Formatting.numberedLists(t)
+        val protectedWords = protectedWords(dictionary, snippets, vocabulary)
         t = tidy(t, protectedWords)
+        t = Formatting.applyVocabulary(t, vocabulary)
         t = replacePhrases(t, dictionary)
         t = replacePhrases(t, snippets)
         return applyStyle(t, style)
+    }
+
+    /** Words whose capitalisation must not be changed (first word of each replacement, and vocabulary words). */
+    fun protectedWords(
+        dictionary: Map<String, String>,
+        snippets: Map<String, String> = emptyMap(),
+        vocabulary: List<String> = emptyList()
+    ): Set<String> = (dictionary.values + snippets.values + vocabulary)
+        .filter { it.isNotBlank() }
+        .map { it.trim().split(WHITESPACE).first() }
+        .toSet()
+
+    /** The cleaned text plus [submit]: the user ended with "press enter" (only when that setting is on). */
+    data class Cleaned(val text: String, val submit: Boolean)
+
+    fun process(
+        text: String,
+        dictionary: Map<String, String> = emptyMap(),
+        snippets: Map<String, String> = emptyMap(),
+        style: String = "default",
+        spoken: Boolean = true,
+        vocabulary: List<String> = emptyList(),
+        pressEnter: Boolean = false
+    ): Cleaned {
+        val (body, submit) = if (pressEnter) Formatting.splitPressEnter(text) else text to false
+        return Cleaned(clean(body, dictionary, snippets, style, spoken, vocabulary), submit)
     }
 }
