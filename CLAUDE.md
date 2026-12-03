@@ -18,7 +18,7 @@ Public repo: `PremKishore27/openflow-android` (MIT, Ko-fi sponsor link). Read `R
 ## How it is built (keep it this way)
 - Logic out of views: `Cleanup`, `ContextFit`, `Updates` are plain code with unit tests. The Swift versions in `ios/Shared` must match the Kotlin ones.
 - The accessibility service reads only the focused text box, skips password fields, and stores or sends nothing it reads.
-- No analytics, ads or accounts. Network calls are limited to: model download, GitHub update check, optional Anthropic request.
+- No analytics, ads or accounts. Network calls are limited to: model download (Hugging Face), GitHub update check, optional Anthropic request, optional Groq request (polish/edit, and audio only when "cloud transcription" is on). Cloud AI is off by default and uses the user's own key.
 - Keep `README.md`, `CHANGELOG.md`, `.github/release-notes.md`, `docs/INSTALL-*.md` and the in-app setup text consistent when behaviour changes (setup steps, button names).
 
 ## Testing rules

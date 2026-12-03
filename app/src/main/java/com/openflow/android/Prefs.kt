@@ -24,6 +24,58 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("sendContext", false)
         set(v) { sp.edit().putBoolean("sendContext", v).apply() }
 
+    /** Which cloud AI to use, if any. Off by default; 0.13 users with an Anthropic key stay on Anthropic. */
+    var aiProvider: AiProvider
+        get() = AiProvider.resolve(sp.getString("aiProvider", null), polish, apiKey)
+        set(v) { sp.edit().putString("aiProvider", v.key).apply() }
+
+    /** The user's own Groq key (gsk_…). [apiKey] stays the Anthropic key. */
+    var groqKey: String
+        get() = sp.getString("groqKey", "") ?: ""
+        set(v) { sp.edit().putString("groqKey", v.trim()).apply() }
+
+    /** Also send the recording to Groq's Whisper (more accurate). Only with Groq chosen and a model downloaded. */
+    var cloudTranscription: Boolean
+        get() = sp.getBoolean("cloudTranscription", false)
+        set(v) { sp.edit().putBoolean("cloudTranscription", v).apply() }
+
+    /** The key for the chosen provider ("" when off). */
+    fun aiKey(): String = when (aiProvider) {
+        AiProvider.OFF -> ""
+        AiProvider.ANTHROPIC -> apiKey
+        AiProvider.GROQ -> groqKey
+    }
+
+    /** A provider is chosen and has a key: polish and edit-by-voice can run. */
+    fun aiReady(): Boolean = aiProvider != AiProvider.OFF && aiKey().isNotBlank()
+
+    fun cloudTranscriptionReady(): Boolean =
+        cloudTranscription && aiProvider == AiProvider.GROQ && groqKey.isNotBlank()
+
+    /** Keep a private list of past dictations on this phone (newest 200). */
+    var historyEnabled: Boolean
+        get() = sp.getBoolean("historyEnabled", true)
+        set(v) { sp.edit().putBoolean("historyEnabled", v).apply() }
+
+    /** Totals for the Home screen: words, time spoken, day streak. Counts only, no text. */
+    fun stats(): StatsState = StatsState(
+        words = sp.getLong("statsWords", 0L),
+        seconds = java.lang.Double.longBitsToDouble(sp.getLong("statsSeconds", 0L)),
+        lastDay = sp.getLong("statsLastDay", StatsState.NO_DAY),
+        streak = sp.getInt("statsStreak", 0)
+    )
+
+    fun saveStats(s: StatsState) {
+        sp.edit().putLong("statsWords", s.words)
+            .putLong("statsSeconds", java.lang.Double.doubleToRawLongBits(s.seconds))
+            .putLong("statsLastDay", s.lastDay)
+            .putInt("statsStreak", s.streak).apply()
+    }
+
+    fun resetStats() {
+        sp.edit().remove("statsWords").remove("statsSeconds").remove("statsLastDay").remove("statsStreak").apply()
+    }
+
     /** Use the on-device Whisper model when it has been downloaded. */
     var useLocal: Boolean
         get() = sp.getBoolean("useLocal", true)

@@ -57,6 +57,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private var state = State.IDLE
     private var mode = "dictate"
     private var pendingSelection = ""
+    private var listenStartMs = 0L
+    private var spokenSeconds = 0.0
     private var target: AccessibilityNodeInfo? = null
     private var pkg = ""
     private var undoStart = -1
@@ -378,7 +380,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (node.isPassword) { setBubble("OpenFlow doesn't type into password fields", 3000); return }
         pkg = node.packageName?.toString() ?: ""
         // With text selected and an API key set, speaking is an instruction ("make this more formal").
-        val editing = hasSelection(node) && prefs.apiKey.isNotBlank()
+        val editing = hasSelection(node) && prefs.aiReady()
         mode = if (editing) "edit" else "dictate"
         pendingSelection = if (editing) selectedText(node) else ""
         undoText = null
@@ -393,7 +395,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             note = "${spec.title} didn't load last time. Using the phone's recognizer."
             spec = null
         }
-        engine = if (spec != null) LocalDictation(applicationContext, this, spec) else Dictation(this, this)
+        engine = if (spec != null) LocalDictation(applicationContext, this, spec, keepAudio = prefs.cloudTranscriptionReady())
+        else Dictation(this, this)
+        listenStartMs = System.currentTimeMillis()
+        spokenSeconds = 0.0
         setBubble(note ?: if (editing) "Say how to change the selected text" else "Listening…")
         applyState()
         engine?.start()
@@ -401,6 +406,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun finish() {
         if (state != State.LISTENING) return
+        spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0
         state = State.WORKING
         wave.clear()
         setBubble(if (engine is LocalDictation) "Transcribing…" else "Working…")
@@ -430,6 +436,21 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     override fun onFinal(text: String) {
         if (text.isBlank()) { idle("Didn't catch that", 2000); return }
+        val eng = engine
+        // Optional: Groq's Whisper on the same recording. The on-device text is the fallback for any failure.
+        // Skipped when the phone heard nothing (cloud Whisper invents words in silence) or the audio is too big.
+        if (mode == "dictate" && eng is LocalDictation && prefs.cloudTranscriptionReady()) {
+            val audio = eng.recorded()
+            if (audio.isNotEmpty() && CloudAi.canUpload(audio.size)) {
+                setBubble("Transcribing…")
+                val key = prefs.groqKey
+                Thread {
+                    val (chosen, note) = CloudAi.choose(text, Groq().transcribe(key, audio))
+                    main.post { if (engine === eng && state == State.WORKING) handleDictation(chosen, note) }
+                }.start()
+                return
+            }
+        }
         if (mode == "edit") handleEdit(text) else handleDictation(text)
     }
 
@@ -455,7 +476,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         return fieldText(n).substring(s, e)
     }
 
-    private fun handleDictation(text: String) {
+    private fun handleDictation(text: String, note: String? = null) {
         val node = findEditable() ?: target
         if (node == null) { idle("No text field to type into", 3000); return }
         val (s, _) = selection(node)
@@ -472,15 +493,15 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             if (submit) { pressImeEnter(node); idle() } else idle("Didn't catch that", 2000)
             return
         }
-        if (prefs.polish && prefs.apiKey.isNotBlank()) {
+        if (prefs.polish && prefs.aiReady()) {
             setBubble("Polishing…")
             val ctx = if (prefs.sendContext) before else null
             Thread {
-                val polished = Llm.polish(cleaned, style, ctx, prefs) ?: cleaned
-                main.post { insert(ContextFit.fit(polished, before, protectedWords), submit) }
+                val (polished, polishNote) = CloudAi.choose(cleaned, Llm.polish(cleaned, style, ctx, prefs))
+                main.post { insert(ContextFit.fit(polished, before, protectedWords), submit, note ?: polishNote) }
             }.start()
         } else {
-            insert(ContextFit.fit(cleaned, before, protectedWords), submit)
+            insert(ContextFit.fit(cleaned, before, protectedWords), submit, note)
         }
     }
 
@@ -494,15 +515,16 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     private fun handleEdit(instruction: String) {
-        if (prefs.apiKey.isBlank()) { idle("Add your Anthropic API key in the OpenFlow app first", 4000); return }
+        if (!prefs.aiReady()) { idle("Choose an AI provider and add your key in the OpenFlow app first", 4000); return }
         setBubble("Editing…")
         val selection = pendingSelection
         Thread {
             val result = Llm.edit(selection, instruction, prefs)
             main.post {
                 when {
-                    result == null -> idle("AI request failed", 3000)
-                    !replaceSelection(result) -> idle("Couldn't write to the field", 3000)
+                    result is CloudResult.RateLimited -> idle("Free limit reached. Try again later", 3500)
+                    result !is CloudResult.Ok -> idle("AI request failed", 3000)
+                    !replaceSelection(result.text) -> idle("Couldn't write to the field", 3000)
                     else -> idle()
                 }
             }
@@ -524,20 +546,34 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         return ok
     }
 
-    private fun insert(text: String, submit: Boolean = false) {
+    private fun insert(text: String, submit: Boolean = false, note: String? = null) {
         val node = findEditable() ?: target
         if (node == null) { idle("Couldn't write to the field", 3000); return }
         val start = selection(node).first
         if (!replaceSelection(text)) { idle("Couldn't write to the field", 3000); return }
+        recordDictation(text)
         if (submit) {
-            if (pressImeEnter(node)) { idle(); return }
+            if (pressImeEnter(node)) { idle(note ?: "", if (note != null) 3000 else 0); return }
             if (Build.VERSION.SDK_INT < 30) { idle("Press enter needs Android 11 or newer", 3000); return }
         }
         undoStart = start
         undoText = text
         main.removeCallbacks(expireUndo)
         main.postDelayed(expireUndo, 6000)
-        idle("↶ Tap to undo")
+        idle(if (note != null) "$note · ↶ Tap to undo" else "↶ Tap to undo")
+    }
+
+    /** Stats (counts only) always; the text itself only when history is on. Stored on this phone only. */
+    private fun recordDictation(text: String) {
+        val seconds = spokenSeconds
+        val app = pkg
+        val keepText = prefs.historyEnabled
+        prefs.saveStats(Stats.record(prefs.stats(), text, seconds, java.time.LocalDate.now()))
+        if (!keepText) return
+        val ctx = applicationContext
+        Thread {
+            try { History.open(ctx).add(HistoryEntry(System.currentTimeMillis(), text, app, seconds)) } catch (_: Exception) {}
+        }.start()
     }
 
     /** Removes the last dictation if it is still exactly where we put it. */
