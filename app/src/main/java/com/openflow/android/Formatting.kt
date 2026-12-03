@@ -57,6 +57,7 @@ object Formatting {
         I
     )
     private val SENTENCE_BREAK = Regex("""[.!?]\s+""")
+    private const val LIST_START_AFTER = ".:!?\n"
 
     private fun markerValue(m: MatchResult): Int {
         val w = (m.groups[1]?.value ?: m.groups[2]?.value ?: return -1).lowercase()
@@ -71,6 +72,9 @@ object Formatting {
         val markers = MARKER.findAll(text).toList()
         for (startIdx in markers.indices) {
             if (markerValue(markers[startIdx]) != 1) continue
+            // A list starts at the beginning, or after . : ! ? or a new line; "we're number one in sales" is not one.
+            val lead = text.substring(0, markers[startIdx].range.first).trimEnd()
+            if (lead.isNotEmpty() && lead.last() !in LIST_START_AFTER) continue
             val run = mutableListOf(markers[startIdx])
             for (j in startIdx + 1 until markers.size) {
                 if (markerValue(markers[j]) == run.size + 1) run.add(markers[j])
@@ -84,11 +88,10 @@ object Formatting {
             val br = SENTENCE_BREAK.find(rest)
             val remainder: String
             if (br != null) {
-                val stop = rest[br.range.first]
-                items.add(rest.substring(0, br.range.first).trim() + (if (stop == '.') "" else stop.toString()))
+                items.add(rest.substring(0, br.range.first + 1).trim())   // keeps its . ! or ?
                 remainder = rest.substring(br.range.last + 1).trim()
             } else {
-                items.add(rest.trim().trimEnd(',', ';', '.', ' '))
+                items.add(rest.trim().trimEnd(',', ';', ' '))             // keeps a final period
                 remainder = ""
             }
             if (items.any { it.isBlank() }) continue
@@ -103,17 +106,27 @@ object Formatting {
     }
 
     // ---------- vocabulary ----------
-    /** Dictionary lines without "=" are vocabulary words (names, jargon) to spell exactly as written. */
+    /** Dictionary lines without "=" are vocabulary words (names, jargon) to spell exactly as written. "#" = comment. */
     fun parseVocabulary(text: String): List<String> =
-        text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains('=') }
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") && !it.contains('=') }
 
     private val WORD = Regex("""[\p{L}][\p{L}\p{N}'’]*""")
 
-    /** Fixes the casing of exact matches; fixes one-letter slips only for words of 6 letters or more. */
+    /** iOS, OpenFlow, GraphQL: capitals after the first letter. Such spellings are never ordinary words. */
+    private fun unusualCasing(v: String) = v.drop(1).any { it.isUpperCase() }
+
+    /** Recase only when it can't be an ordinary word: unusual casing, or a word that isn't everyday English. */
+    private fun recases(v: String) =
+        unusualCasing(v) || v.split(Regex("\\s+")).any { !CommonWords.contains(it) }
+
+    /**
+     * Fixes the casing of exact matches (see [recases]) and one-letter slips of vocabulary words of 6+ letters,
+     * but only for heard words of 6+ letters with the same first letter that are not everyday English words.
+     */
     fun applyVocabulary(text: String, vocabulary: List<String>): String {
         if (vocabulary.isEmpty()) return text
         var t = text
-        for (v in vocabulary.sortedByDescending { it.length }) {
+        for (v in vocabulary.filter { recases(it) }.sortedByDescending { it.length }) {
             t = Regex("""(?<![\p{L}\p{N}])""" + Regex.escape(v) + """(?![\p{L}\p{N}])""", I).replace(t) { v }
         }
         val fuzzy = vocabulary.filter { it.length >= 6 && WORD.matches(it) }
@@ -121,8 +134,10 @@ object Formatting {
         val exact = vocabulary.map { it.lowercase() }.toSet()
         return WORD.replace(t) { m ->
             val w = m.value
-            if (w.length < 6 || w.lowercase() in exact) w
-            else fuzzy.firstOrNull { editDistanceAtMostOne(w.lowercase(), it.lowercase()) } ?: w
+            if (w.length < 6 || w.lowercase() in exact || CommonWords.contains(w)) w
+            else fuzzy.firstOrNull {
+                it[0].lowercaseChar() == w[0].lowercaseChar() && editDistanceAtMostOne(w.lowercase(), it.lowercase())
+            } ?: w
         }
     }
 

@@ -13,11 +13,47 @@ class CloudAiTest {
         var url = ""
         var headers = emptyMap<String, String>()
         var sent = ByteArray(0)
-        override fun post(url: String, headers: Map<String, String>, body: ByteArray): HttpReply {
-            this.url = url; this.headers = headers; sent = body
+        var declaredLength = -1L
+        override fun post(url: String, headers: Map<String, String>, body: Body): HttpReply {
+            this.url = url; this.headers = headers
             if (fail) throw IOException("no network")
+            declaredLength = body.length
+            sent = java.io.ByteArrayOutputStream().also { body.writeTo(it) }.toByteArray()
             return HttpReply(code, this.body)
         }
+    }
+
+    private fun shorts(n: Int, v: Short = 3000) = ShortArray(n) { v }
+
+    // ---------- review fixes: truncation, token limits, streaming ----------
+    @Test fun truncatedRepliesAreFailures() {
+        assertNull(Groq.parseChat("""{"choices":[{"finish_reason":"length","message":{"content":"Half a sen"}}]}"""))
+        assertEquals("Done.", Groq.parseChat("""{"choices":[{"finish_reason":"stop","message":{"content":"Done."}}]}"""))
+        assertNull(Anthropic.parse("""{"stop_reason":"max_tokens","content":[{"type":"text","text":"Half"}]}"""))
+        assertEquals("Ok", Anthropic.parse("""{"stop_reason":"end_turn","content":[{"type":"text","text":"Ok"}]}"""))
+        val t = FakeTransport(200, """{"choices":[{"finish_reason":"length","message":{"content":"Half"}}]}""")
+        assertTrue(Groq(t).chat("k", "s", "u", 0.2) is CloudResult.Failed)
+    }
+
+    @Test fun tokenLimitGrowsWithTheInput() {
+        val small = CloudAi.maxOutputTokens(20, reasoning = false)
+        val big = CloudAi.maxOutputTokens(6000, reasoning = false)
+        assertTrue(small >= 512)
+        assertTrue(big > small)
+        assertTrue(big >= 6000 / 4 * 2)                                   // room for twice the input
+        assertTrue(CloudAi.maxOutputTokens(1_000_000, reasoning = false) <= 8192)
+        assertTrue(CloudAi.maxOutputTokens(20, reasoning = true) > small) // gpt-oss also spends tokens thinking
+        val t = FakeTransport(200, """{"choices":[{"message":{"content":"x"}}]}""")
+        Groq(t).chat("k", "s", "u".repeat(6000), 0.2)
+        assertEquals(CloudAi.maxOutputTokens(6000, reasoning = true),
+            JSONObject(String(t.sent)).getInt("max_completion_tokens"))
+    }
+
+    @Test fun uploadIsStreamedWithItsExactLength() {
+        val t = FakeTransport(200, """{"text":"hi"}""")
+        Groq(t).transcribe("k", shorts(16_000))
+        assertEquals(t.sent.size.toLong(), t.declaredLength)
+        assertTrue(t.sent.size > 32_000)
     }
 
     // ---------- provider setting ----------
@@ -53,7 +89,7 @@ class CloudAiTest {
     // ---------- Groq transcription ----------
     @Test fun groqTranscriptionRequestIsMultipartWav() {
         val t = FakeTransport(200, """{"text":" Hello world. "}""")
-        val r = Groq(t).transcribe("gsk_test", FloatArray(16_000) { 0.1f })
+        val r = Groq(t).transcribe("gsk_test", shorts(16_000))
         assertEquals(CloudResult.Ok("Hello world."), r)
         assertEquals("https://api.groq.com/openai/v1/audio/transcriptions", t.url)
         assertTrue(t.headers.getValue("Content-Type").startsWith("multipart/form-data; boundary="))
@@ -66,7 +102,7 @@ class CloudAiTest {
     }
 
     @Test fun wavIs16kMono16Bit() {
-        val wav = Wav.encode(FloatArray(100) { 0.5f })
+        val wav = Wav.encode(shorts(100))
         assertEquals(44 + 200, wav.size)
         assertEquals("RIFF", String(wav, 0, 4, Charsets.US_ASCII))
         assertEquals(1, wav[22].toInt())                                  // mono
@@ -82,7 +118,7 @@ class CloudAiTest {
 
     // ---------- failures fall back ----------
     @Test fun rateLimitIsRecognised() =
-        assertEquals(CloudResult.RateLimited, Groq(FakeTransport(429, "{}")).transcribe("k", FloatArray(16_000)))
+        assertEquals(CloudResult.RateLimited, Groq(FakeTransport(429, "{}")).transcribe("k", shorts(16_000)))
 
     @Test fun badKeyAndServerErrorsAreFailures() {
         assertTrue(Groq(FakeTransport(401, "{}")).chat("bad", "s", "u", 0.2) is CloudResult.Failed)
@@ -90,7 +126,7 @@ class CloudAiTest {
     }
 
     @Test fun noNetworkIsAFailure() =
-        assertTrue(Groq(FakeTransport(0, "", fail = true)).transcribe("k", FloatArray(16_000)) is CloudResult.Failed)
+        assertTrue(Groq(FakeTransport(0, "", fail = true)).transcribe("k", shorts(16_000)) is CloudResult.Failed)
 
     @Test fun fallbackDecisions() {
         assertEquals("cloud" to null, CloudAi.choose("local", CloudResult.Ok("cloud")))

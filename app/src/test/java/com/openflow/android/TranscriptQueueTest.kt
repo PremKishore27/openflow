@@ -67,9 +67,24 @@ class TranscriptQueueTest {
         assertTrue(events[0].startsWith("error:"))
     }
 
-    @Test fun aCrashedModelLoadIsNotRetriedInTheBackground() {
-        assertTrue(LoadGuard.shouldPreload(pendingLoadId = null, specId = "small.en"))
-        assertTrue(!LoadGuard.shouldPreload(pendingLoadId = "parakeet-tdt-0.6b-v2", specId = "parakeet-tdt-0.6b-v2"))
-        assertTrue(LoadGuard.shouldPreload(pendingLoadId = "base.en", specId = "small.en"))
+    @Test fun aFailureStopsTheRecordingStraightAway() {
+        val stopped = CountDownLatch(1)
+        val q = TranscriptQueue(
+            transcribe = { throw OutOfMemoryError("model") },
+            post = { it.run() },
+            onPartial = {}, onFinal = {}, onError = { events.add("error") },
+            onFailure = { stopped.countDown() }
+        )
+        q.submit(seg(1))
+        assertTrue(stopped.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test fun onlyALoadMarkerLeftByAnotherProcessIsACrash() {
+        val id = "parakeet-tdt-0.6b-v2"
+        assertTrue(!LoadGuard.crashed(marker = null, specId = id, myPid = 100))
+        assertTrue(!LoadGuard.crashed(LoadGuard.marker(id, 100), id, myPid = 100))   // still loading in this process
+        assertTrue(LoadGuard.crashed(LoadGuard.marker(id, 99), id, myPid = 100))     // died while loading
+        assertTrue(!LoadGuard.crashed(LoadGuard.marker("base.en", 99), id, myPid = 100))
+        assertTrue(!LoadGuard.crashed("garbage", id, myPid = 100))
     }
 }

@@ -46,6 +46,16 @@ class HistoryStatsTest {
         assertEquals(e, h.all().single())
     }
 
+    @Test fun twoInstancesWritingAtOnceLoseNothing() {
+        val f = File(tmp.root, "h.jsonl")
+        val threads = (0 until 4).map { t ->
+            Thread { val h = History(f); for (i in 0 until 25) h.add(entry(t * 100 + i)) }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join(10_000) }
+        assertEquals(100, History(f).all().size)
+    }
+
     @Test fun aDamagedLineIsSkipped() {
         val f = File(tmp.root, "h.jsonl")
         History(f).add(entry(1))

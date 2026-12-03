@@ -2,7 +2,9 @@ package com.openflow.android
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
@@ -10,23 +12,31 @@ import java.util.UUID
 /** An HTTP reply: status code and body text. */
 data class HttpReply(val code: Int, val body: String)
 
+/** A request body of known [length], written straight to the connection (no extra copy of big uploads). */
+class Body(val length: Long, val writeTo: (OutputStream) -> Unit) {
+    companion object {
+        fun of(bytes: ByteArray) = Body(bytes.size.toLong()) { it.write(bytes) }
+    }
+}
+
 /** Sends one POST. Throws on network failure. Swapped for a fake in tests. */
 fun interface Transport {
-    fun post(url: String, headers: Map<String, String>, body: ByteArray): HttpReply
+    fun post(url: String, headers: Map<String, String>, body: Body): HttpReply
 }
 
 /** The real transport (HttpURLConnection). Blocking: call from a background thread. */
 object HttpTransport : Transport {
-    override fun post(url: String, headers: Map<String, String>, body: ByteArray): HttpReply {
+    override fun post(url: String, headers: Map<String, String>, body: Body): HttpReply {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
             readTimeout = 30_000
             doOutput = true
+            setFixedLengthStreamingMode(body.length)
             for ((k, v) in headers) setRequestProperty(k, v)
         }
         try {
-            conn.outputStream.use { it.write(body) }
+            conn.outputStream.use { out -> BufferedOutputStream(out, 64 * 1024).use { body.writeTo(it) } }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
@@ -77,59 +87,68 @@ class Groq(private val transport: Transport = HttpTransport) {
         const val TRANSCRIBE_MODEL = "whisper-large-v3-turbo"
         const val CHAT_MODEL = "openai/gpt-oss-20b"
 
-        fun chatBody(system: String, user: String, temperature: Double): String = JSONObject()
+        fun chatBody(system: String, user: String, temperature: Double, maxTokens: Int): String = JSONObject()
             .put("model", CHAT_MODEL)
             .put("temperature", temperature)
-            .put("max_completion_tokens", 2048)
+            .put("max_completion_tokens", maxTokens)
             .put("reasoning_effort", "low")
             .put("messages", JSONArray()
                 .put(JSONObject().put("role", "system").put("content", system))
                 .put(JSONObject().put("role", "user").put("content", user)))
             .toString()
 
-        /** The answer text only; the model's "reasoning" field is ignored. */
+        /** The answer text only; the model's "reasoning" field is ignored. Cut-off replies give null. */
         fun parseChat(json: String): String? = try {
-            JSONObject(json).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
-                .optString("content").trim().ifEmpty { null }
+            val choice = JSONObject(json).getJSONArray("choices").getJSONObject(0)
+            if (choice.optString("finish_reason") == "length") null
+            else choice.getJSONObject("message").optString("content").trim().ifEmpty { null }
         } catch (_: Exception) { null }
 
         fun parseTranscription(json: String): String? = try {
             JSONObject(json).optString("text").trim().ifEmpty { null }
         } catch (_: Exception) { null }
 
-        /** multipart/form-data with the WAV file and the fields Groq needs. */
-        fun transcriptionBody(wav: ByteArray, boundary: String): ByteArray {
-            val out = ByteArrayOutputStream()
-            fun w(s: String) = out.write(s.toByteArray(Charsets.UTF_8))
+        /**
+         * multipart/form-data with the fields Groq needs and the WAV file, streamed: the audio is converted
+         * to WAV bytes while it is written, so no second copy of a long recording is held in memory.
+         */
+        fun transcriptionBody(samples: ShortArray, boundary: String): Body {
+            val head = StringBuilder()
             for ((name, value) in listOf("model" to TRANSCRIBE_MODEL, "language" to "en",
                     "response_format" to "json", "temperature" to "0")) {
-                w("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")
+                head.append("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")
             }
-            w("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n")
-            w("Content-Type: audio/wav\r\n\r\n")
-            out.write(wav)
-            w("\r\n--$boundary--\r\n")
-            return out.toByteArray()
+            head.append("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n")
+            head.append("Content-Type: audio/wav\r\n\r\n")
+            val headBytes = head.toString().toByteArray(Charsets.UTF_8)
+            val tailBytes = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+            val length = headBytes.size + Wav.length(samples.size) + tailBytes.size
+            return Body(length) { out ->
+                out.write(headBytes)
+                Wav.writeTo(out, samples)
+                out.write(tailBytes)
+            }
         }
     }
 
     fun chat(key: String, system: String, user: String, temperature: Double): CloudResult = try {
         val r = transport.post("$BASE/chat/completions",
             mapOf("Authorization" to "Bearer $key", "Content-Type" to "application/json"),
-            chatBody(system, user, temperature).toByteArray(Charsets.UTF_8))
+            Body.of(chatBody(system, user, temperature, CloudAi.maxOutputTokens(user.length, reasoning = true))
+                .toByteArray(Charsets.UTF_8)))
         classify(r.code, r.body, ::parseChat)
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         CloudResult.Failed(e.javaClass.simpleName)
     }
 
-    /** [samples]: 16 kHz mono. Check [CloudAi.canUpload] first. */
-    fun transcribe(key: String, samples: FloatArray): CloudResult = try {
+    /** [samples]: 16 kHz mono 16-bit. Check [CloudAi.canUpload] first. */
+    fun transcribe(key: String, samples: ShortArray): CloudResult = try {
         val boundary = "openflow-" + UUID.randomUUID().toString()
         val r = transport.post("$BASE/audio/transcriptions",
             mapOf("Authorization" to "Bearer $key", "Content-Type" to "multipart/form-data; boundary=$boundary"),
-            transcriptionBody(Wav.encode(samples), boundary))
+            transcriptionBody(samples, boundary))
         classify(r.code, r.body, ::parseTranscription)
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         CloudResult.Failed(e.javaClass.simpleName)
     }
 }
@@ -141,17 +160,21 @@ class Anthropic(private val transport: Transport = HttpTransport, private val re
 
         fun body(model: String, system: String, user: String, temperature: Double): String = JSONObject()
             .put("model", model)
-            .put("max_tokens", 2048)
+            .put("max_tokens", CloudAi.maxOutputTokens(user.length, reasoning = false))
             .put("temperature", temperature)
             .put("system", system)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
             .toString()
 
+        /** Cut-off replies (stop_reason max_tokens) give null. */
         fun parse(json: String): String? = try {
-            val content = JSONObject(json).getJSONArray("content")
-            val sb = StringBuilder()
-            for (i in 0 until content.length()) sb.append(content.getJSONObject(i).optString("text"))
-            sb.toString().trim().ifEmpty { null }
+            val root = JSONObject(json)
+            if (root.optString("stop_reason") == "max_tokens") null else {
+                val content = root.getJSONArray("content")
+                val sb = StringBuilder()
+                for (i in 0 until content.length()) sb.append(content.getJSONObject(i).optString("text"))
+                sb.toString().trim().ifEmpty { null }
+            }
         } catch (_: Exception) { null }
     }
 
@@ -161,12 +184,12 @@ class Anthropic(private val transport: Transport = HttpTransport, private val re
             last = try {
                 val r = transport.post(ENDPOINT,
                     mapOf("content-type" to "application/json", "x-api-key" to key, "anthropic-version" to "2023-06-01"),
-                    body(model, system, user, temperature).toByteArray(Charsets.UTF_8))
+                    Body.of(body(model, system, user, temperature).toByteArray(Charsets.UTF_8)))
                 classify(r.code, r.body, ::parse).also { res ->
                     val retry = res is CloudResult.RateLimited || r.code >= 500
                     if (!retry || attempt == 1) return res
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 return CloudResult.Failed(e.javaClass.simpleName)
             }
             if (retryDelayMs > 0) Thread.sleep(retryDelayMs)
@@ -175,20 +198,40 @@ class Anthropic(private val transport: Transport = HttpTransport, private val re
     }
 }
 
-/** 16-bit PCM mono WAV. */
+/** 16-bit PCM mono WAV, written in pieces so a long recording is never copied whole. */
 object Wav {
-    fun encode(samples: FloatArray, rate: Int = 16_000): ByteArray {
-        val dataLen = samples.size * 2
-        val b = ByteArray(44 + dataLen)
+    fun length(samples: Int): Long = 44L + 2L * samples
+
+    fun header(samples: Int, rate: Int = 16_000): ByteArray {
+        val dataLen = samples * 2
+        val b = ByteArray(44)
         fun str(at: Int, s: String) { for (i in s.indices) b[at + i] = s[i].code.toByte() }
         fun i32(at: Int, v: Int) { for (i in 0..3) b[at + i] = (v shr (8 * i)).toByte() }
         fun i16(at: Int, v: Int) { b[at] = v.toByte(); b[at + 1] = (v shr 8).toByte() }
         str(0, "RIFF"); i32(4, 36 + dataLen); str(8, "WAVE")
         str(12, "fmt "); i32(16, 16); i16(20, 1); i16(22, 1); i32(24, rate); i32(28, rate * 2); i16(32, 2); i16(34, 16)
         str(36, "data"); i32(40, dataLen)
-        for (i in samples.indices) i16(44 + 2 * i, (samples[i].coerceIn(-1f, 1f) * 32767f).toInt())
         return b
     }
+
+    fun writeTo(out: OutputStream, samples: ShortArray, rate: Int = 16_000) {
+        out.write(header(samples.size, rate))
+        val buf = ByteArray(64 * 1024)
+        var i = 0
+        while (i < samples.size) {
+            val n = minOf(buf.size / 2, samples.size - i)
+            for (k in 0 until n) {
+                val v = samples[i + k].toInt()
+                buf[2 * k] = v.toByte()
+                buf[2 * k + 1] = (v shr 8).toByte()
+            }
+            out.write(buf, 0, 2 * n)
+            i += n
+        }
+    }
+
+    fun encode(samples: ShortArray, rate: Int = 16_000): ByteArray =
+        ByteArrayOutputStream(length(samples.size).toInt()).also { writeTo(it, samples, rate) }.toByteArray()
 }
 
 /** Decisions around the optional cloud step. Every failure keeps the on-device result. */
@@ -198,7 +241,17 @@ object CloudAi {
     const val RATE_LIMIT_MESSAGE = "Free limit reached, used on-device"
     const val FAILED_MESSAGE = "Cloud AI unavailable, used on-device"
 
-    fun canUpload(samples: Int): Boolean = 44L + 2L * samples <= MAX_UPLOAD_BYTES
+    fun canUpload(samples: Int): Boolean = Wav.length(samples) <= MAX_UPLOAD_BYTES
+
+    /**
+     * Output token limit for a request whose user text has [inputChars] characters: room for twice the input
+     * (about 4 characters per token) plus 256, between 512 and 4096; +1024 for a model that also spends tokens
+     * thinking (gpt-oss). A reply that still hits the limit is treated as a failure, never inserted cut off.
+     */
+    fun maxOutputTokens(inputChars: Int, reasoning: Boolean): Int {
+        val base = (inputChars / 2L + 256L).coerceIn(512L, 4096L).toInt()
+        return if (reasoning) base + 1024 else base
+    }
 
     /** The text to use and an optional short message for the bubble. */
     fun choose(local: String, result: CloudResult): Pair<String, String?> = when (result) {

@@ -15,11 +15,29 @@ class FormattingTest {
             Cleanup.clean("number one apples number two bananas number three oranges"))
 
     @Test fun listKeepsItsIntroOnItsOwnLine() =
-        assertEquals("Shopping list\n1. Apples\n2. Bananas", Cleanup.clean("shopping list 1. apples 2. bananas"))
+        assertEquals("Shopping list:\n1. Apples\n2. Bananas", Cleanup.clean("shopping list: 1. apples 2. bananas"))
 
     @Test fun recognizerPunctuationBetweenItemsIsDropped() =
-        assertEquals("1. Apples\n2. Bananas\n3. Oranges\nSee you soon.",
+        assertEquals("1. Apples\n2. Bananas\n3. Oranges.\nSee you soon.",
             Cleanup.clean("1. Apples, 2. Bananas, 3. Oranges. See you soon."))
+
+    @Test fun listKeepsTheFinalPeriod() =
+        assertEquals("1. Apples\n2. Bananas.", Cleanup.clean("1. apples, 2. bananas."))
+
+    @Test fun listMarkersMidSentenceAreNotAList() {
+        assertEquals("We're number one in sales and number two in support.",
+            Cleanup.clean("We're number one in sales and number two in support."))
+        assertEquals("Read chapter 1. Then chapter 2. After that rest.",
+            Cleanup.clean("Read chapter 1. Then chapter 2. After that rest."))
+        assertEquals("Shopping list 1. Apples 2. Bananas", Cleanup.clean("shopping list 1. apples 2. bananas"))
+    }
+
+    @Test fun listAfterASentenceIsStillAList() =
+        assertEquals("I need three things.\n1. Milk\n2. Eggs\n3. Bread",
+            Cleanup.clean("I need three things. Number one milk, number two eggs, number three bread"))
+
+    @Test fun oneAsAWordBeforePeriodIsPunctuation() =
+        assertEquals("Lunch is at one.", Cleanup.clean("lunch is at one period"))
 
     @Test fun ordinarySentencesWithNumberWordsStayUnchanged() {
         assertEquals("I have one idea and two doubts", Cleanup.clean("I have one idea and two doubts"))
@@ -91,6 +109,23 @@ class FormattingTest {
         assertEquals("Hi tavi", Cleanup.clean("hi tavi", vocabulary = listOf("Tovi")))
         assertEquals("Deploy to kubernotis", Cleanup.clean("deploy to kubernotis", vocabulary = listOf("Kubernetes")))
     }
+
+    @Test fun vocabularyLeavesOrdinaryWordsAlone() {
+        val vocab = listOf("Notion", "Mark")
+        assertEquals("The motion passed", Cleanup.clean("the motion passed", vocabulary = vocab))   // other first letter
+        assertEquals("A great nation", Cleanup.clean("a great nation", vocabulary = vocab))         // common word
+        assertEquals("Mark it as done", Cleanup.clean("mark it as done", vocabulary = vocab))       // sentence start only
+        assertEquals("Please mark it", Cleanup.clean("please mark it", vocabulary = vocab))         // common word: no recasing
+        assertEquals("The notion that", Cleanup.clean("the notion that", vocabulary = vocab))      // common word
+    }
+
+    @Test fun unusualCasingIsAlwaysApplied() {
+        assertEquals("Update iOS today", Cleanup.clean("update ios today", vocabulary = listOf("iOS")))
+        assertEquals("I use OpenFlow", Cleanup.clean("I use openflow", vocabulary = listOf("OpenFlow")))
+    }
+
+    @Test fun commentLinesAreNotVocabulary() =
+        assertEquals(listOf("Kubernetes"), Formatting.parseVocabulary("# names I use\nKubernetes\n  # another"))
 
     // ---------- press enter ----------
     @Test fun pressEnterAtTheEndSetsSubmit() {

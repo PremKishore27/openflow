@@ -15,10 +15,14 @@ class History(private val file: File, private val max: Int = MAX) {
     companion object {
         const val MAX = 200
         fun open(ctx: Context) = History(File(ctx.applicationContext.filesDir, "history.jsonl"))
+
+        /** One lock for every History object: the service and the settings screen each make their own. */
+        private val LOCK = Any()
     }
 
-    @Synchronized
-    fun all(): List<HistoryEntry> {
+    fun all(): List<HistoryEntry> = synchronized(LOCK) { readLocked() }
+
+    private fun readLocked(): List<HistoryEntry> {
         if (!file.isFile) return emptyList()
         return file.readLines().mapNotNull { line ->
             try {
@@ -28,18 +32,17 @@ class History(private val file: File, private val max: Int = MAX) {
         }
     }
 
-    @Synchronized
-    fun add(e: HistoryEntry) {
-        val kept = (listOf(e) + all()).take(max)
+    fun add(e: HistoryEntry) = synchronized(LOCK) {
+        val kept = (listOf(e) + readLocked()).take(max)
         val tmp = File(file.path + ".tmp")
         tmp.writeText(kept.joinToString("") { encode(it) + "\n" })
         if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
     }
 
-    @Synchronized
-    fun clear() {
+    fun clear() = synchronized(LOCK) {
         file.delete()
         File(file.path + ".tmp").delete()
+        Unit
     }
 
     private fun encode(e: HistoryEntry) = JSONObject()

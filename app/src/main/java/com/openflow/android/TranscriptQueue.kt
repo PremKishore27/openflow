@@ -16,6 +16,8 @@ class TranscriptQueue(
     private val onPartial: (String) -> Unit,
     private val onFinal: (String) -> Unit,
     private val onError: (String) -> Unit,
+    /** Runs on the worker thread as soon as a piece fails, before onError is posted. */
+    private val onFailure: () -> Unit = {},
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "openflow-transcribe").apply { isDaemon = true }
     }
@@ -49,6 +51,7 @@ class TranscriptQueue(
             transcribe(segment).trim()
         } catch (t: Throwable) {
             failed = true
+            try { onFailure() } catch (_: Throwable) {}   // on this worker thread, at once: e.g. stop the microphone
             val msg = "Speech model failed: ${(t.message ?: t.javaClass.simpleName).take(60)}"
             post(Runnable { if (!cancelled) onError(msg) })
             return
@@ -64,9 +67,17 @@ class TranscriptQueue(
 }
 
 /**
- * Protects against a crash loop: if the app died while loading a model (for example out of memory),
- * the background preload does not try that model again until the user does.
+ * Protects against a crash loop. Before a model load the app saves a marker "model id @ process id"; it is
+ * removed when the load returns or throws. A marker left by ANOTHER process means that process died while
+ * loading (for example out of memory). A marker from this process only means a load is still running.
  */
 object LoadGuard {
-    fun shouldPreload(pendingLoadId: String?, specId: String) = pendingLoadId != specId
+    fun marker(specId: String, pid: Int) = "$specId@$pid"
+
+    fun crashed(marker: String?, specId: String, myPid: Int): Boolean {
+        val at = marker?.lastIndexOf('@') ?: return false
+        if (at <= 0) return false
+        val pid = marker.substring(at + 1).toIntOrNull() ?: return false
+        return marker.substring(0, at) == specId && pid != myPid
+    }
 }

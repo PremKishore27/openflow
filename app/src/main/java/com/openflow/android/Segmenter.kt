@@ -25,7 +25,7 @@ class Segmenter(
     private var size = 0
     private var analysed = 0      // samples already looked at, in whole frames
     private var quietRun = 0      // quiet samples at the end of what was looked at
-    private var loudest = 0f      // loudest frame so far (RMS): "quiet" is relative to the speaker
+    private var loudest = 0f      // loudest frame in the current piece (RMS): "quiet" is relative to the speaker
 
     fun feed(samples: FloatArray): List<FloatArray> {
         if (size + samples.size > buf.size) buf = buf.copyOf(maxOf(buf.size * 2, size + samples.size))
@@ -58,6 +58,7 @@ class Segmenter(
     }
 
     private fun cut(at: Int): FloatArray {
+        loudest = 0f   // each piece judges "quiet" against its own speech, so one loud moment doesn't hide pauses later
         val seg = buf.copyOf(at)
         buf.copyInto(buf, 0, at, size)
         size -= at
@@ -95,6 +96,26 @@ class Segmenter(
 object Gain {
     const val MAX_GAIN = 8f
     const val TARGET_PEAK = 0.5f
+
+    /** RMS of a 20 ms frame that counts as speech (before any gain), and how much of it a piece needs. */
+    const val SPEECH_RMS = 0.005f
+    const val MIN_SPEECH_MS = 250
+
+    /**
+     * True when the piece holds at least [MIN_SPEECH_MS] of frames at speech level. A silent tail with a click
+     * or hum is skipped instead of being boosted and handed to Whisper, which then invents words ("Thank you.").
+     */
+    fun hasSpeech(a: FloatArray, rate: Int = 16_000): Boolean {
+        val frame = rate / 50
+        val needed = MIN_SPEECH_MS / 20
+        var count = 0
+        var pos = 0
+        while (pos + frame <= a.size) {
+            if (Segmenter.rms(a, pos, pos + frame) >= SPEECH_RMS && ++count >= needed) return true
+            pos += frame
+        }
+        return false
+    }
 
     fun normalise(a: FloatArray): FloatArray {
         var peak = 0f

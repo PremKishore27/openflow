@@ -68,6 +68,10 @@ object Styles {
     private val LIST_LINE = Regex("""^(?:- |\d{1,2}\. )""")
     private val SLANG = listOf("gonna" to "going to", "wanna" to "want to", "gotta" to "have to", "kinda" to "kind of")
         .map { (a, b) -> Regex("""\b$a\b""", RegexOption.IGNORE_CASE) to b }
+    private val HAVE_GOTTA = Regex("""(?<=['’]ve |\bhave )gotta\b""", RegexOption.IGNORE_CASE)
+
+    private fun sameCase(original: String, replacement: String) =
+        if (original.first().isUpperCase()) replacement.replaceFirstChar { it.uppercaseChar() } else replacement
 
     fun apply(text: String, style: String): String = when (style) {
         CASUAL ->
@@ -90,7 +94,8 @@ object Styles {
 
     private fun formal(text: String): String {
         var t = text
-        for ((rx, rep) in SLANG) t = rx.replace(t, rep)
+        t = HAVE_GOTTA.replace(t) { sameCase(it.value, "got to") }   // "I've gotta go" -> "I've got to go"
+        for ((rx, rep) in SLANG) t = rx.replace(t) { sameCase(it.value, rep) }
         val lastLine = t.substringAfterLast('\n')
         if (t.isNotEmpty() && (t.last().isLetterOrDigit() || t.last() == ')' || t.last() == '"') &&
             !LIST_LINE.containsMatchIn(lastLine)) t += "."

@@ -57,6 +57,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private var state = State.IDLE
     private var mode = "dictate"
     private var pendingSelection = ""
+    private var generation = 0                 // +1 on every new dictation, cancel and error
+    private var expectedField: FieldRef? = null
     private var listenStartMs = 0L
     private var spokenSeconds = 0.0
     private var target: AccessibilityNodeInfo? = null
@@ -318,7 +320,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     /** Idle: just the OpenFlow logo. Listening: it grows into  [ ✕ | waveform | ✓ ]. */
     private fun applyState() {
         val listening = state == State.LISTENING
-        cancel.visibility = if (listening) View.VISIBLE else View.GONE
+        // ✕ also while working (transcribing, polishing): cancelling then drops the late result.
+        cancel.visibility = if (listening || state == State.WORKING) View.VISIBLE else View.GONE
         done.visibility = if (listening) View.VISIBLE else View.GONE
         logo.visibility = if (listening) View.GONE else View.VISIBLE
         logo.alpha = if (state == State.WORKING) 0.55f else 1f
@@ -379,6 +382,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         target = node
         if (node.isPassword) { setBubble("OpenFlow doesn't type into password fields", 3000); return }
         pkg = node.packageName?.toString() ?: ""
+        generation++                       // results of any earlier dictation are now stale
+        expectedField = fieldRef(node)     // results of this one may only go into this very field
         // With text selected and an API key set, speaking is an instruction ("make this more formal").
         val editing = hasSelection(node) && prefs.aiReady()
         mode = if (editing) "edit" else "dictate"
@@ -414,10 +419,28 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         engine?.stop()
     }
 
+    /** ✕ while listening or while working: nothing from this dictation is typed afterwards. */
     private fun abort() {
+        generation++
         engine?.cancel()
         engine = null
         if (::wave.isInitialized) idle()
+    }
+
+    private fun fieldRef(n: AccessibilityNodeInfo) =
+        FieldRef(n.windowId, n.packageName?.toString() ?: "", n.hashCode(), n.isPassword)
+
+    /**
+     * The field this dictation ([gen]) may read or write now: the same field in the same app as at the start,
+     * not a password field, and the dictation not cancelled or replaced. Otherwise null (with a short message,
+     * except for a stale result, which is dropped silently).
+     */
+    private fun guardedTarget(gen: Int): AccessibilityNodeInfo? {
+        val node = findEditable() ?: target?.takeIf { try { it.refresh() } catch (_: Exception) { false } }
+        val v = WriteGuard.check(gen, generation, expectedField, node?.let { fieldRef(it) })
+        if (v == WriteVerdict.OK) return node
+        if (v != WriteVerdict.STALE) idle(WriteGuard.message(v) ?: "", 3500)
+        return null
     }
 
     private fun idle(message: String = "", clearMs: Long = 0) {
@@ -432,26 +455,36 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     override fun onPartial(text: String) { if (state == State.LISTENING) setBubble(text.takeLast(120)) }
 
-    override fun onError(message: String) { idle(message, 3500) }
+    /** Any engine error ends the dictation: the engine (and its microphone) is stopped and dropped. */
+    override fun onError(message: String) {
+        generation++
+        engine?.cancel()
+        engine = null
+        idle(message, 3500)
+    }
 
     override fun onFinal(text: String) {
         if (text.isBlank()) { idle("Didn't catch that", 2000); return }
+        val gen = generation
         val eng = engine
         // Optional: Groq's Whisper on the same recording. The on-device text is the fallback for any failure.
         // Skipped when the phone heard nothing (cloud Whisper invents words in silence) or the audio is too big.
         if (mode == "dictate" && eng is LocalDictation && prefs.cloudTranscriptionReady()) {
-            val audio = eng.recorded()
-            if (audio.isNotEmpty() && CloudAi.canUpload(audio.size)) {
-                setBubble("Transcribing…")
-                val key = prefs.groqKey
-                Thread {
-                    val (chosen, note) = CloudAi.choose(text, Groq().transcribe(key, audio))
-                    main.post { if (engine === eng && state == State.WORKING) handleDictation(chosen, note) }
-                }.start()
-                return
-            }
+            setBubble("Transcribing…")
+            val key = prefs.groqKey
+            Thread {
+                val (chosen, note) = try {
+                    val audio = eng.recorded()   // a copy of up to ~19 MB: made here, not on the main thread
+                    if (audio.isEmpty() || !CloudAi.canUpload(audio.size)) text to null
+                    else CloudAi.choose(text, Groq().transcribe(key, audio))
+                } catch (t: Throwable) {          // out of memory included: keep the on-device text
+                    CloudAi.choose(text, CloudResult.Failed(t.javaClass.simpleName))
+                }
+                main.post { if (gen == generation && state == State.WORKING) handleDictation(chosen, note, gen) }
+            }.start()
+            return
         }
-        if (mode == "edit") handleEdit(text) else handleDictation(text)
+        if (mode == "edit") handleEdit(text, gen) else handleDictation(text, null, gen)
     }
 
     // ---------- text handling ----------
@@ -476,9 +509,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         return fieldText(n).substring(s, e)
     }
 
-    private fun handleDictation(text: String, note: String? = null) {
-        val node = findEditable() ?: target
-        if (node == null) { idle("No text field to type into", 3000); return }
+    private fun handleDictation(text: String, note: String?, gen: Int) {
+        // Checked before the field is read (its text may go to the cloud as context) and again before writing.
+        val node = guardedTarget(gen) ?: return
         val (s, _) = selection(node)
         val before = fieldText(node).substring(0, s).takeLast(300)
         val style = prefs.styleFor(pkg)
@@ -490,49 +523,55 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val protectedWords = Cleanup.protectedWords(dict, emptyMap(), vocab)
 
         if (cleaned.isEmpty()) {
-            if (submit) { pressImeEnter(node); idle() } else idle("Didn't catch that", 2000)
+            if (!submit) { idle("Didn't catch that", 2000); return }
+            val msg = WriteGuard.enterMessage(Build.VERSION.SDK_INT, pressImeEnter(node))
+            idle(msg ?: "", if (msg != null) 3000 else 0)
             return
         }
         if (prefs.polish && prefs.aiReady()) {
             setBubble("Polishing…")
             val ctx = if (prefs.sendContext) before else null
             Thread {
-                val (polished, polishNote) = CloudAi.choose(cleaned, Llm.polish(cleaned, style, ctx, prefs))
-                main.post { insert(ContextFit.fit(polished, before, protectedWords), submit, note ?: polishNote) }
+                val r = try { Llm.polish(cleaned, style, ctx, prefs) } catch (t: Throwable) { CloudResult.Failed(t.javaClass.simpleName) }
+                val (polished, polishNote) = CloudAi.choose(cleaned, r)
+                main.post {
+                    if (gen == generation) insert(ContextFit.fit(polished, before, protectedWords), submit, note ?: polishNote, gen)
+                }
             }.start()
         } else {
-            insert(ContextFit.fit(cleaned, before, protectedWords), submit, note)
+            insert(ContextFit.fit(cleaned, before, protectedWords), submit, note, gen)
         }
     }
 
     /** "press enter": the keyboard's enter / send action. Only Android 11+ lets an accessibility service do this. */
-    private fun pressImeEnter(node: AccessibilityNodeInfo?): Boolean {
+    private fun pressImeEnter(node: AccessibilityNodeInfo): Boolean {
         if (Build.VERSION.SDK_INT < 30) return false
-        val n = findEditable() ?: node ?: return false
         return try {
-            n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+            node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
         } catch (_: Exception) { false }
     }
 
-    private fun handleEdit(instruction: String) {
+    private fun handleEdit(instruction: String, gen: Int) {
         if (!prefs.aiReady()) { idle("Choose an AI provider and add your key in the OpenFlow app first", 4000); return }
         setBubble("Editing…")
         val selection = pendingSelection
         Thread {
-            val result = Llm.edit(selection, instruction, prefs)
+            val result = try { Llm.edit(selection, instruction, prefs) } catch (t: Throwable) { CloudResult.Failed(t.javaClass.simpleName) }
             main.post {
-                when {
-                    result is CloudResult.RateLimited -> idle("Free limit reached. Try again later", 3500)
-                    result !is CloudResult.Ok -> idle("AI request failed", 3000)
-                    !replaceSelection(result.text) -> idle("Couldn't write to the field", 3000)
-                    else -> idle()
+                if (gen != generation) return@post
+                when (result) {
+                    is CloudResult.RateLimited -> idle("Free limit reached. Try again later", 3500)
+                    !is CloudResult.Ok -> idle("AI request failed", 3000)
+                    else -> {
+                        val node = guardedTarget(gen) ?: return@post
+                        if (replaceSelection(node, result.text)) idle() else idle("Couldn't write to the field", 3000)
+                    }
                 }
             }
         }.start()
     }
 
-    private fun replaceSelection(text: String): Boolean {
-        val node = findEditable() ?: target ?: return false
+    private fun replaceSelection(node: AccessibilityNodeInfo, text: String): Boolean {
         val cur = fieldText(node)
         val (s, e) = selection(node)
         val out = cur.substring(0, s) + text + cur.substring(e)
@@ -546,21 +585,22 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         return ok
     }
 
-    private fun insert(text: String, submit: Boolean = false, note: String? = null) {
-        val node = findEditable() ?: target
-        if (node == null) { idle("Couldn't write to the field", 3000); return }
+    private fun insert(text: String, submit: Boolean, note: String?, gen: Int) {
+        val node = guardedTarget(gen) ?: return   // never into another field, app or a password box
         val start = selection(node).first
-        if (!replaceSelection(text)) { idle("Couldn't write to the field", 3000); return }
+        if (!replaceSelection(node, text)) { idle("Couldn't write to the field", 3000); return }
         recordDictation(text)
+        var message = note
         if (submit) {
-            if (pressImeEnter(node)) { idle(note ?: "", if (note != null) 3000 else 0); return }
-            if (Build.VERSION.SDK_INT < 30) { idle("Press enter needs Android 11 or newer", 3000); return }
+            val enterMsg = WriteGuard.enterMessage(Build.VERSION.SDK_INT, pressImeEnter(node))
+            if (enterMsg == null) { idle(note ?: "", if (note != null) 3000 else 0); return }
+            message = if (note != null) "$note · $enterMsg" else enterMsg
         }
         undoStart = start
         undoText = text
         main.removeCallbacks(expireUndo)
         main.postDelayed(expireUndo, 6000)
-        idle(if (note != null) "$note · ↶ Tap to undo" else "↶ Tap to undo")
+        idle(if (message != null) "$message · ↶ Tap to undo" else "↶ Tap to undo")
     }
 
     /** Stats (counts only) always; the text itself only when history is on. Stored on this phone only. */

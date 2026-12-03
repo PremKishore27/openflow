@@ -17,6 +17,12 @@ class StylesTest {
         assertEquals("1. Apples\n2. Bananas", Styles.apply("1. Apples\n2. Bananas", Styles.FORMAL))
     }
 
+    @Test fun formalSlangKeepsGrammarAndCapitals() {
+        assertEquals("I've got to go.", Styles.apply("I've gotta go", Styles.FORMAL))
+        assertEquals("I have to go.", Styles.apply("I gotta go", Styles.FORMAL))
+        assertEquals("Going to be late.", Styles.apply("Gonna be late", Styles.FORMAL))
+    }
+
     @Test fun casualAndDefaultKeepTheirBehaviour() {
         assertEquals("Sounds good", Styles.apply("Sounds good.", Styles.CASUAL))
         assertEquals("Sounds good. See you.", Styles.apply("Sounds good. See you.", Styles.CASUAL))

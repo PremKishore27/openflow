@@ -28,12 +28,13 @@ class LocalDictation(
     private var queue: TranscriptQueue? = null
     private var total = 0
 
-    private var audio = FloatArray(0)
+    // 16-bit, half the memory of floats: 10 minutes is about 19 MB.
+    private var audio = ShortArray(0)
     private var audioCount = 0
 
-    /** All recorded audio (16 kHz mono floats), only when [keepAudio] is on. Read it after onFinal. */
+    /** All recorded audio (16 kHz mono 16-bit), only when [keepAudio] is on. Copies: call off the main thread. */
     @Synchronized
-    fun recorded(): FloatArray = audio.copyOf(audioCount)
+    fun recorded(): ShortArray = audio.copyOf(audioCount)
 
     override fun start() {
         cancelled = false
@@ -45,7 +46,8 @@ class LocalDictation(
             post = { main.post(it) },
             onPartial = { cb.onPartial(it) },
             onFinal = { cb.onFinal(it) },
-            onError = { cb.onError(it) }
+            onError = { cb.onError(it) },
+            onFailure = { recording = false }   // the model failed: turn the microphone off at once
         )
         // Load the model while the user is still talking, so transcription starts right away.
         Thread { try { LocalSpeech.get(ctx, spec) } catch (_: Throwable) {} }.start()
@@ -85,7 +87,7 @@ class LocalDictation(
                 }
                 total += take
                 if (take > 0) {
-                    if (keepAudio) keep(chunk)
+                    if (keepAudio) keep(buf, take)
                     val done = synchronized(segmenter) { segmenter.feed(chunk) }
                     for (s in done) queue?.submit(s)
                 }
@@ -99,10 +101,10 @@ class LocalDictation(
     }
 
     @Synchronized
-    private fun keep(chunk: FloatArray) {
-        if (audioCount + chunk.size > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, audioCount + chunk.size, 16_000 * 30))
-        chunk.copyInto(audio, audioCount)
-        audioCount += chunk.size
+    private fun keep(chunk: ShortArray, n: Int) {
+        if (audioCount + n > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, audioCount + n, 16_000 * 30))
+        chunk.copyInto(audio, audioCount, 0, n)
+        audioCount += n
     }
 
     override fun stop() {

@@ -76,6 +76,31 @@ class SegmenterTest {
         assertArrayEquals(a, joined, 0f)
     }
 
+    private fun level(sec: Double, amp: Float) = FloatArray((sec * rate).toInt()) { if (it % 2 == 0) amp else -amp }
+
+    private fun concat(vararg parts: FloatArray): FloatArray {
+        val out = FloatArray(parts.sumOf { it.size })
+        var p = 0
+        for (a in parts) { a.copyInto(out, p); p += a.size }
+        return out
+    }
+
+    @Test fun aLoudStartDoesNotHidePausesInQuieterSpeechLater() {
+        val a = concat(level(5.0, 0.9f), level(1.0, 0f), level(5.0, 0.03f), level(1.0, 0f), level(2.0, 0.03f))
+        val segs = feedAll(Segmenter(), a)
+        assertEquals(2, segs.size)
+        val secondEnd = segs[0].size + segs[1].size
+        assertTrue("second cut at $secondEnd", secondEnd in (11 * rate)..(12 * rate))
+    }
+
+    @Test fun silenceWithAClickIsNotSpeech() {
+        val tail = level(2.0, 0.002f)
+        tail[rate] = 0.5f
+        assertTrue(!Gain.hasSpeech(tail))
+        assertTrue(Gain.hasSpeech(concat(level(0.5, 0.05f), level(1.0, 0f))))
+        assertTrue(!Gain.hasSpeech(level(0.1, 0.3f)))   // a short bump, not 250 ms of speech
+    }
+
     @Test fun flushReturnsTheTailAndEmpties() {
         val s = Segmenter()
         s.feed(audio(1.0 to true))

@@ -1,6 +1,7 @@
 package com.openflow.android
 
 import android.content.Context
+import android.os.Process
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
@@ -11,8 +12,8 @@ import kotlin.math.abs
 
 /**
  * On-device speech recognition (English) through sherpa-onnx: Whisper or Parakeet.
- * Loaded once and kept for fast repeat dictations. [transcribe] and [release] share one lock, so the model
- * is never released in the middle of a decode.
+ * Loaded once and kept for fast repeat dictations. Loading and decoding run inside [ModelSlot], so the model is
+ * never released in the middle of a decode, and [release] never makes the caller (often the main thread) wait.
  */
 object LocalSpeech {
     private const val SAMPLE_RATE = 16_000
@@ -20,18 +21,18 @@ object LocalSpeech {
     private const val RUNTIME_PREFS = "openflow_runtime"
     private const val KEY_LOADING = "loadingModel"
 
-    private var recognizer: OfflineRecognizer? = null
-    private var loadedId: String? = null
+    private val slot = ModelSlot<OfflineRecognizer> { it.release() }
 
     private fun runtime(ctx: Context) = ctx.applicationContext.getSharedPreferences(RUNTIME_PREFS, Context.MODE_PRIVATE)
 
     /**
-     * True when the app was killed while loading this model last time (usually: not enough memory).
-     * Background preloading then stays off for this model until a load the user started succeeds,
-     * or [clearLoadCrash] is called (for example from a "Try again" button).
+     * True when an earlier run of the app died while loading this model (usually: not enough memory).
+     * A load that is still running in this process does not count. Background preloading stays off for this
+     * model, and dictation uses the phone's recognizer, until a load succeeds or [clearLoadCrash] is called
+     * (for example from a "Try again" button).
      */
     fun loadCrashed(ctx: Context, spec: ModelSpec): Boolean =
-        !LoadGuard.shouldPreload(runtime(ctx).getString(KEY_LOADING, null), spec.id)
+        LoadGuard.crashed(runtime(ctx).getString(KEY_LOADING, null), spec.id, Process.myPid())
 
     fun clearLoadCrash(ctx: Context) {
         runtime(ctx).edit().remove(KEY_LOADING).commit()
@@ -43,12 +44,15 @@ object LocalSpeech {
         Thread { try { get(ctx, spec) } catch (_: Throwable) {} }.start()
     }
 
-    @Synchronized
-    fun get(ctx: Context, spec: ModelSpec): OfflineRecognizer {
-        recognizer?.let { if (loadedId == spec.id) return it }
-        release()
-        // Written synchronously: if the process dies while loading, the flag is still there at the next start.
-        runtime(ctx).edit().putString(KEY_LOADING, spec.id).commit()
+    /** Loads the model now if needed (blocking; background thread). */
+    fun get(ctx: Context, spec: ModelSpec) {
+        slot.use(spec.id, { load(ctx, spec) }) { }
+    }
+
+    private fun load(ctx: Context, spec: ModelSpec): OfflineRecognizer {
+        // Written synchronously, with this process id: if the process dies while loading, the next run sees a
+        // marker from another process and knows the load crashed.
+        runtime(ctx).edit().putString(KEY_LOADING, LoadGuard.marker(spec.id, Process.myPid())).commit()
         val model = when (spec.kind) {
             ModelKind.WHISPER -> OfflineModelConfig(
                 whisper = OfflineWhisperModelConfig(
@@ -82,44 +86,43 @@ object LocalSpeech {
             decodingMethod = "greedy_search"
         )
         try {
-            return OfflineRecognizer(config = config).also {
-                recognizer = it
-                loadedId = spec.id
-            }
+            return OfflineRecognizer(config = config)
         } finally {
-            // Reached when loading succeeded or threw: the process is alive, so this was not a crash.
+            // The load returned or threw, so this process survived it: not a crash.
             runtime(ctx).edit().remove(KEY_LOADING).commit()
         }
     }
 
     private fun threads() = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
 
-    @Synchronized
+    /** Frees the model's memory now, or right after the decode that is running. Never waits. */
     fun release() {
-        recognizer?.release()
-        recognizer = null
-        loadedId = null
+        slot.releaseSoon()
     }
 
-    /** Blocking. Call from a background thread. Returns "" for silence. Quiet speech is made louder first. */
-    @Synchronized
+    /**
+     * Blocking. Call from a background thread. Returns "" for silence, and for pieces with less than a quarter
+     * second of speech (a silent tail is not boosted into invented words). Quiet speech is made louder first.
+     */
     fun transcribe(ctx: Context, spec: ModelSpec, samples: FloatArray): String {
         if (samples.size < SAMPLE_RATE / 3) return ""          // shorter than 0.33 s
         if (peak(samples) < 0.008f) return ""                  // silence: Whisper would invent words
-        val rec = get(ctx, spec)
-        val parts = ArrayList<String>()
-        for (chunk in split(samples)) {
-            val stream = rec.createStream()
-            try {
-                stream.acceptWaveform(Gain.normalise(chunk), SAMPLE_RATE)
-                rec.decode(stream)
-                val text = rec.getResult(stream).text.trim()
-                if (text.isNotEmpty()) parts.add(text)
-            } finally {
-                stream.release()
+        if (!Gain.hasSpeech(samples, SAMPLE_RATE)) return ""   // clicks or hum, no real speech
+        return slot.use(spec.id, { load(ctx, spec) }) { rec ->
+            val parts = ArrayList<String>()
+            for (chunk in split(samples)) {
+                val stream = rec.createStream()
+                try {
+                    stream.acceptWaveform(Gain.normalise(chunk), SAMPLE_RATE)
+                    rec.decode(stream)
+                    val text = rec.getResult(stream).text.trim()
+                    if (text.isNotEmpty()) parts.add(text)
+                } finally {
+                    stream.release()
+                }
             }
+            parts.joinToString(" ").trim()
         }
-        return parts.joinToString(" ").trim()
     }
 
     private fun peak(a: FloatArray): Float {

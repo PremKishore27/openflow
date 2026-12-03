@@ -30,7 +30,7 @@ object Cleanup {
     private val FIRST_WORD_BREAK = Regex("""^[^,.!?;\n]+""")
     private val WHITESPACE = Regex("\\s+")
     // "a period of time", "the new line of phones": the word is meant, not the punctuation.
-    private val DETERMINER_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|one|per|my|your|our)\s*$""", I)
+    private val DETERMINER_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|per|my|your|our)\s*$""", I)
     private val OF_AFTER = Regex("""^\s*of\b""", I)
 
     fun spokenPunctuation(text: String): String {
