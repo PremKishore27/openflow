@@ -34,7 +34,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>OpenFlow listens while you dictate.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>OpenFlow turns your speech into text on your iPhone.</string>
+	<string>OpenFlow turns your speech into text, on your iPhone when iOS allows. Otherwise Apple processes the audio.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

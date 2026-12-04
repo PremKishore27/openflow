@@ -32,7 +32,7 @@ targets:
           - CFBundleURLName: com.openflow.ios
             CFBundleURLSchemes: [openflow]
         NSMicrophoneUsageDescription: OpenFlow listens while you dictate.
-        NSSpeechRecognitionUsageDescription: OpenFlow turns your speech into text on your iPhone.
+        NSSpeechRecognitionUsageDescription: "OpenFlow turns your speech into text, on your iPhone when iOS allows. Otherwise Apple processes the audio."
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

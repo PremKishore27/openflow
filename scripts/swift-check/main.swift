@@ -43,5 +43,21 @@ check(Stats.duration(192), "3 hours 12 minutes", "duration")
 check(History.adding(HistoryEntry(time: Date(), text: "x"), to: Array(repeating: HistoryEntry(time: Date(), text: "y"), count: 200)).count, 200, "history limit")
 check(ContextFit.fit("Hello", before: "I said"), " hello", "context fit")
 
+// Apple's recognizer closes a stretch of speech at a pause and starts the next from nothing.
+func heard(_ updates: [(String, Bool)]) -> String {
+    var u = Utterances()
+    for (text, closed) in updates { u.add(text, closed: closed) }
+    return u.text
+}
+check(heard([("I need", false), ("I need milk", false)]), "I need milk", "one stretch grows")
+check(heard([("I need milk", false), ("I need milk", true), ("", false)]), "I need milk", "empty last result keeps the words")
+check(heard([("Hi there", false), ("Hi there", true), ("Call", false), ("Call me", false)]), "Hi there Call me", "a pause keeps earlier words")
+check(heard([("One", true), ("Two", true), ("Three", false)]), "One Two Three", "several pauses")
+check(heard([("Buy milk", false), ("Buy milk.", true)]), "Buy milk.", "closing text replaces the draft")
+check(heard([("Yes", true), ("Yes", false), ("Yes", true)]), "Yes Yes", "saying it twice stays twice")
+check(heard([("Hi there", true), ("Hi there", true)]), "Hi there", "a repeated closing result is not doubled")
+check(heard([("Yes", true), ("Yes please", false)]), "Yes Yes please", "a new stretch may start like the last one")
+check(heard([("Hi", false), ("", true)]), "Hi", "empty closing result keeps the draft")
+
 print("\(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

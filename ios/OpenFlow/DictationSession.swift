@@ -21,6 +21,7 @@ final class DictationSession: ObservableObject {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private let recognizer = SFSpeechRecognizer(locale: Locale.current)
+    private var utterances = Utterances()
     /// +1 on every new dictation and cancel, so nothing late from an older one is delivered.
     private var generation = 0
     private var seconds = 0.0
@@ -75,6 +76,7 @@ final class DictationSession: ObservableObject {
             try audio.start()
 
             transcript = ""
+            utterances = Utterances()
             finished = nil
             message = nil
             levels = [CGFloat](repeating: 0, count: levels.count)
@@ -85,7 +87,10 @@ final class DictationSession: ObservableObject {
                 Task { @MainActor in
                     guard let self, id == self.generation else { return }
                     if let result {
-                        self.transcript = result.bestTranscription.formattedString
+                        // Speech metadata marks the end of a stretch (seen at each pause).
+                        self.utterances.add(result.bestTranscription.formattedString,
+                                            closed: result.speechRecognitionMetadata != nil)
+                        self.transcript = self.utterances.text
                         if result.isFinal { self.deliver(id) }
                     }
                     if error != nil { self.deliver(id) }
