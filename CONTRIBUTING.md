@@ -7,7 +7,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 Open an [issue](https://github.com/PremKishore27/openflow-android/issues/new/choose) and include:
 
 1. The app version (**Settings → About**), your phone model and Android or iOS version.
-2. Which speech engine you used on Android: **Whisper Small**, **Whisper Base** or the phone's built-in recognizer.
+2. Which speech engine you used on Android: **Whisper Small**, **Whisper Base**, **Parakeet** or the phone's built-in recognizer.
 3. What you did, what you expected, and what happened. A screenshot helps.
 
 > 🔒 **Privacy:** don't paste anything personal (names, messages, API keys). Describe the problem instead.

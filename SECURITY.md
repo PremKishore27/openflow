@@ -12,9 +12,11 @@ Include what you found, how to reproduce it, and which version you tested. You w
 
 ## What the app does and does not do
 
-- On Android it uses the accessibility service to read **only the focused text box**, to type your dictation and match capitals. It skips password fields and stores or sends nothing it reads.
-- With the Whisper model, speech is recognised on the phone. Audio is not uploaded.
-- Network requests: a one-time Whisper model download from Hugging Face, an anonymous update check to GitHub, and the optional Anthropic request if you add your own key.
+- On Android it uses the accessibility service to read **only the focused text box**, to type your dictation and match capitals. It skips password fields and does not store what it reads; it sends it only if you use cloud AI (below).
+- With an on-device model, speech is recognised on the phone. Audio is uploaded only if you switch on Groq cloud transcription (Android).
+- Cloud AI is off by default and uses your own key. Polish sends the dictated text; voice editing sends the selected text and your instruction.
+- On Android your past dictations are kept in the app's private storage; you can switch that off and clear it.
+- Network requests: model downloads from Hugging Face, an anonymous update check to GitHub, and the optional Groq or Anthropic requests.
 - No accounts, analytics or ads.
 
 ## Verifying a download

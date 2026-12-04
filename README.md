@@ -17,8 +17,8 @@
 
 Welcome in 👋 OpenFlow turns your voice into clean text in **any app**, and your messy "um so like, meet at 3, no wait, 4" into *"Meet at 4."*
 
-- 🎙️ **One tap.** A tiny floating icon sits above your keyboard. Tap it, talk, tap ✓. Your words land where your cursor is.
-- 🧠 **Whisper, on your phone.** Download the free Whisper model once. After that, dictation works offline and your voice never leaves the device.
+- 🎙️ **One tap.** A tiny floating bubble sits above your keyboard. Tap it, talk, tap ✓. Or hold it, talk, let go. Your words land where your cursor is.
+- 🧠 **Speech models on your phone.** Download a free model once. After that, dictation works offline and, unless you switch on a cloud option, your voice never leaves the device.
 - 🔒 **Yours.** No account, no ads, no tracking, no subscription. Open source (MIT).
 
 ### ⬇️ Get it
@@ -42,16 +42,16 @@ It's a free, open-source take on the voice-typing idea you might know from tools
 
 ## Setup (Android: 4 steps, no stress)
 
-The app shows these four steps in this order, with a ✓ next to each one when it's done:
+The app shows these four steps in this order, with a green check next to each one when it's done:
 
 1. **Allow the microphone.**
 2. **Open Accessibility.** Find OpenFlow. Android says it's a *restricted setting*. That's expected. Don't panic.
 3. **Allow restricted settings.** Back in the app, tap it, then **⋮ → Allow restricted settings**. *(That ⋮ entry only shows up after Android has blocked step 2 once.)*
-4. **Turn on the overlay.** Open Accessibility again, open OpenFlow, switch it on.
+4. **Turn on OpenFlow.** Open Accessibility again, open OpenFlow, switch it on.
 
-Then the glow-up: in **Speech recognition**, download **Whisper Small** (375 MB, Wi-Fi) for much better accuracy. Full walkthrough with troubleshooting: **[docs/INSTALL-ANDROID.md](docs/INSTALL-ANDROID.md)**.
+Then the glow-up: under **Settings → Speech**, download **Whisper Small** (375 MB, Wi-Fi) for much better accuracy. Full walkthrough with troubleshooting: **[docs/INSTALL-ANDROID.md](docs/INSTALL-ANDROID.md)**.
 
-**Updating:** *About → Check for updates*, then install over the old version. **If you're on 0.10 or older, uninstall once first**: those builds used a temporary signing key. From 0.11 on, updates install normally.
+**Updating:** *Settings → About → Check for updates*, then install over the old version. **If you're on 0.10 or older, uninstall once first**: those builds used a temporary signing key. From 0.11 on, updates install normally.
 
 ## Setup (iPhone and iPad)
 
@@ -63,11 +63,12 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 
 | To do this | Android | iPhone / iPad |
 |---|---|---|
-| Dictate | Tap the OpenFlow icon above your keyboard, talk, tap **✓** | Switch to the OpenFlow keyboard, tap **🎙 Tap to dictate**, talk, tap stop, swipe back |
+| Dictate | Tap the bubble, talk, tap **✓**. Or press and hold it, talk, let go | Switch to the OpenFlow keyboard, tap **🎙 Tap to dictate**, talk, tap stop, swipe back |
 | Cancel | Tap **✕** | Swipe back without inserting |
-| Move the icon | Drag it anywhere. It remembers the spot (one for keyboard open, one for closed) | n/a |
-| Undo | Tap **↶ Tap to undo** for 6 seconds after typing | Delete as usual |
-| Rewrite selected text | Select text, tap the icon, say "make this more formal" (needs your own API key) | n/a |
+| Move the bubble | Drag it anywhere. It remembers the spot (one for keyboard open, one for closed) | n/a |
+| Hide it for an hour | Drag it down to the bottom edge. **Show it again** on the app's Home tab brings it back | n/a |
+| Undo | Tap **Typed. Tap to undo** for 6 seconds after typing | Delete as usual |
+| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs a Groq or Anthropic key of your own) | n/a |
 
 ## Screenshots
 
@@ -87,23 +88,26 @@ Real phone screenshots of the Android overlay are on the way. If you have one to
 
 | | Feature | Details |
 |---|---|---|
-| 🎙️ | **One-tap overlay (Android)** | The icon is the OpenFlow logo. One tap listens; it grows into ✕ · waveform · ✓. Drag it anywhere. |
-| 🧠 | **On-device Whisper (Android)** | English Whisper Small (best) or Base (faster), free and offline. Falls back to the phone's built-in recognizer until you download it. |
-| 🧹 | **Clean text** | Adds punctuation, removes fillers and stutters, follows "no wait" corrections and "scratch that". Say "comma", "period", "new line". |
-| 🔤 | **Smart capitals and spacing** | Reads the text before your cursor so a continuation starts in lower case with the right spacing. |
-| 📖 | **Your dictionary and snippets** | Always spell "open flow" as "OpenFlow". Say "my email" to insert your address. |
-| 🎭 | **Tone per app (Android)** | Casual in chat apps, formal in mail apps. You pick the mapping. |
-| ✨ | **Optional AI polish** | Bring your own Anthropic key for grammar polish and voice editing. Off by default. |
+| 🎙️ | **Floating bubble (Android)** | Tap to talk hands-free, or hold to talk. Live text, a timer, cancel and done. |
+| 🧠 | **On-device speech (Android)** | English Whisper Small or Base, or NVIDIA's Parakeet TDT 0.6B (661 MB, wants about 6 GB of memory). Free and offline. Long dictations are written while you pause, so less waiting at the end. Falls back to the phone's recognizer until you download one. |
+| 🧹 | **Clean text** | Adds punctuation, removes fillers and stutters, follows "no wait" and "at 4, actually 3" corrections and "scratch that", makes numbered lists. Say "comma", "new line", "bullet point"; optionally "press enter". |
+| 🔤 | **Smart capitals and spacing** (Android and iPhone) | Reads the text before your cursor so a continuation starts in lower case with the right spacing. |
+| 📖 | **Your words and snippets** | Always spell a name your way. Say "my email" to insert your address. |
+| 🎭 | **Writing styles (Android)** | Formal, casual or very casual for personal messages, work messages, email and everything else, with per-app overrides. |
+| 🏠 | **Home (Android)** | Past dictations (kept on your phone, can be switched off), words dictated, speaking speed, time saved and day streak. |
+| ✨ | **Optional cloud AI** | Off by default. Bring your own free-tier [Groq](https://console.groq.com) key (polish, voice edits, cloud transcription; Groq's limits apply) or an Anthropic key (polish and voice edits). |
 | 🔕 | **Silent mode (Android)** | One switch mutes the phone recognizer's start and stop beeps, then restores your volume. |
 | 🔄 | **Update check** | *About → Check for updates* asks GitHub for the newest release. |
 | 🍎 | **iPhone keyboard and setup guide** | A guided setup like Wispr Flow's, plus a big mic key. Uses Apple's recognizer for now. |
 
 ## Privacy (fr, we don't want your data)
 
-- 🎙️ **With Whisper downloaded, your voice never leaves the phone.** Without it, Android's built-in recognizer may send audio to Google. You can switch that off in the app.
-- 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields, and nothing it reads is stored or sent anywhere. (If you turn on AI polish with "send text before cursor", that snippet goes to Anthropic with your own key.)
-- 🌐 **The only network calls:** a one-time Whisper model download from Hugging Face, an anonymous *Check for updates* request to GitHub, and the optional Anthropic call if you add a key.
-- 🚫 **No accounts, no ads, no analytics.** Your API key and settings stay in the app's private storage.
+- 🎙️ **With a model downloaded and cloud AI off, your voice never leaves your Android phone.** Without a model, Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
+- ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
+- 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
+- 🗂️ **History** of your own dictations is kept on the phone (newest 200). You can switch it off and clear it.
+- 🌐 **The only network calls:** model downloads from Hugging Face, an anonymous *Check for updates* request to GitHub, and Groq or Anthropic if you turn them on.
+- 🚫 **No accounts, no ads, no analytics.** Your API keys and settings stay in the app's private storage.
 - 🔑 **Verify your download:** Android releases are signed with one permanent key. The certificate SHA-256 is `12:FC:F9:4B:20:B8:A9:13:83:98:B1:66:B3:7B:71:BD:D8:D2:49:7D:5E:A4:45:CC:84:2E:8E:F9:B2:37:A7:26`. Check with `apksigner verify --print-certs OpenFlow-Android.apk`.
 
 ## Troubleshooting
@@ -112,11 +116,11 @@ Real phone screenshots of the Android overlay are on the way. If you have one to
 |---|---|
 | Android: the OpenFlow switch is greyed out or says *Restricted setting* | Do setup step 3: **App info → ⋮ → Allow restricted settings**, then redo step 4. |
 | Android: no *Allow restricted settings* in the ⋮ menu | It only appears after Android blocked the switch once. Try step 2 first, go back, then open the ⋮ menu again. |
-| Android: the icon never shows up | Check that step 4 shows ✓ On. Tap into a normal text box, not a password field. |
-| Words are often wrong | Download **Whisper Small** in *Speech recognition*. It's far more accurate than the built-in recognizer. |
-| A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under **Placeholder text to ignore** in the app. |
-| Whisper feels slow | Switch to **Whisper Base**. |
-| Beeps when I start and stop | Turn on **Silence microphone beeps** under *Behaviour*. |
+| Android: the bubble never shows up | Home should say **Ready**; if it offers **Finish setup** or **Show it again**, tap that. Tap into a normal text box, not a password field. |
+| Words are often wrong | Download a speech model under **Settings → Speech**. It's far more accurate than the built-in recognizer. |
+| A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under **Settings → Grey hint text to ignore**. |
+| Dictation feels slow | Switch to **Whisper Base**. |
+| Beeps when I start and stop | Turn on **Silence microphone beeps** under *Settings → Typing*. |
 | iPhone: the keyboard says *Allow Full Access* | Settings → OpenFlow → Keyboards → **Allow Full Access**. |
 | iPhone: *Tap to dictate* does nothing | Open the OpenFlow app once, finish the setup guide, try again. |
 | iPhone: the app stopped opening after a week | Free Apple ID limit. Reinstall with Sideloadly or AltStore. |
@@ -125,8 +129,8 @@ Anything else: [open an issue](https://github.com/PremKishore27/openflow-android
 
 ## Limits (being real)
 
-- **English only** for now. Whisper needs a 64-bit Android phone and a one-time 160–375 MB download.
-- Whisper types after you tap ✓, so you won't see words appear while you talk.
+- **English only** for now. On-device models need a 64-bit Android phone and a one-time 160–661 MB download.
+- On-device text appears a piece at a time, at your pauses, and is typed after you tap ✓.
 - **iPhone:** no Whisper yet (it uses Apple's recognizer), you need a computer to sideload, and iOS won't let a keyboard use the mic, so the app opens to record and you swipe back.
 - Some apps with custom text boxes (games, canvas editors) ignore text typed by accessibility tools.
 - Still new: it has been tried on few phones. If something breaks, tell me.
@@ -136,8 +140,8 @@ Anything else: [open an issue](https://github.com/PremKishore27/openflow-android
 **Is this the same as Wispr Flow?** No. It's an independent, free, open-source project in the same spirit. It isn't affiliated with Wispr.
 **Why does Android make me do all that restricted-settings stuff?** Android blocks apps installed outside the Play Store from using accessibility until you allow it. The overlay needs accessibility to show the icon and type for you.
 **Is it on the Play Store or the App Store?** Not yet. Google restricts accessibility apps and Apple needs a paid account, so releases live here on GitHub.
-**Do I need an API key?** No. Everything works without one. A key only adds optional AI polish and voice editing.
-**Can I use it with my own words and names?** Yes: *Dictionary* and *Snippets* in the app.
+**Do I need an API key?** No. Dictation works without one. A key only adds the optional cloud features.
+**Can I use it with my own words and names?** Yes: the **Words** tab.
 
 ## Build from source
 
@@ -158,12 +162,12 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 
 | File | Role |
 |---|---|
-| `OpenFlowService.kt` | The accessibility service: floating icon, tap and drag, writes text into the focused field |
-| `Dictation.kt` · `LocalDictation.kt` · `LocalWhisper.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device Whisper with a verified model download |
-| `Cleanup.kt` · `ContextFit.kt` | Text cleanup and capitals/spacing (ported to Swift for iPhone) |
-| `Llm.kt` | Optional Anthropic polish and voice editing |
-| `Updates.kt` | Update check against GitHub releases |
-| `SettingsActivity.kt` · `Prefs.kt` · `LogoView.kt` · `WaveformView.kt` | Setup and settings screen, stored settings, drawn views |
+| `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble: tap, hold, drag; writes text into the focused field |
+| `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
+| `Cleanup.kt` · `Formatting.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, styles and capitals/spacing (an older version is ported to Swift for iPhone) |
+| `Llm.kt` · `CloudAi.kt` · `Privacy.kt` | Optional Groq or Anthropic features, and the sentence saying what leaves the phone |
+| `History.kt` · `Stats.kt` · `Updates.kt` | On-phone history and numbers; update check against GitHub releases |
+| `SettingsActivity.kt` · `*Screen.kt` · `Kit.kt` · `Prefs.kt` | The app's tabs and setup screen, shared view parts, stored settings |
 | `ios/` | iPhone app (SwiftUI), keyboard extension, shared Swift code |
 | `scripts/` | Library fetch, signing-secret upload, icon generator |
 
@@ -193,7 +197,7 @@ OpenFlow is free and always will be. If it saves you time, you can [buy me a cof
 
 ## License and credits
 
-[MIT](LICENSE). Uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) and OpenAI's Whisper models (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), OpenAI's Whisper models (MIT) and NVIDIA's [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) (CC-BY-4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Contributing
 

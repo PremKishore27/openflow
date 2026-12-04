@@ -61,6 +61,9 @@ class LocalDictation(
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT, bufSize)
+        } catch (e: SecurityException) {   // the microphone permission was taken away
+            main.post { if (!cancelled) cb.onError("Microphone not allowed") }
+            return
         } catch (e: Exception) {
             main.post { if (!cancelled) cb.onError("Couldn't open the microphone") }
             return
