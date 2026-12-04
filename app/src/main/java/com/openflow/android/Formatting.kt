@@ -56,28 +56,60 @@ object Formatting {
         """(?:\bnumber\s+(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b[,.:]?|(?<![\w.,])(\d{1,2})[.)](?=\s|$))\s*""",
         I
     )
-    private val SENTENCE_BREAK = Regex("""[.!?]\s+""")
-    private const val LIST_START_AFTER = ".:!?\n"
+    // "One, call the bank. 2, buy groceries": a number with a comma after it.
+    private val COMMA_MARKER = Regex("""(?<![\w.,'’])(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2}),(?=\s|$)\s*""", I)
+    // "First, apples. Second, bananas" or "First I will..., second I will...". Without a comma only a person may
+    // follow, so "first line", "first time" and "second thing" are not markers.
+    private val ORDINAL_MARKER = Regex(
+        """\b(first of all|firstly|first|secondly|second|thirdly|third|fourthly|fourth|fifthly|fifth)\b""" +
+            """(?:,|(?=\s+(?:I|we|you|they|he|she)\b))\s*""", I
+    )
+    private val ORDINALS = listOf("first", "second", "third", "fourth", "fifth")
 
-    private fun markerValue(m: MatchResult): Int {
-        val w = (m.groups[1]?.value ?: m.groups[2]?.value ?: return -1).lowercase()
-        return w.toIntOrNull() ?: (WORD_NUMBERS.indexOf(w) + 1)
-    }
+    // The last item ends with its sentence or line. The recognizer sometimes drops the period before these.
+    private val LAST_ITEM_END = Regex(
+        """(?<=[.!?])\s+|[ \t]*\n|(?<=[a-z])\s+(?=(?-i:After that|After this|Also|Thanks|Best regards)\b)"""
+    )
+    private const val LIST_START_AFTER = ".:!?\n"
+    private const val CLAUSE_END = ".,;:!?\n"
+
+    private fun numberValue(w: String) = w.lowercase().let { it.toIntOrNull() ?: (WORD_NUMBERS.indexOf(it) + 1) }
+
+    /** One way of saying list numbers. [follows] says whether the [n]th marker may follow the text before it. */
+    private class Markers(val regex: Regex, val value: (MatchResult) -> Int, val follows: (n: Int, lead: String) -> Boolean)
+
+    private fun afterClause(lead: String) = lead.isNotEmpty() && lead.last() in CLAUSE_END
+
+    private val MARKER_KINDS = listOf(
+        Markers(MARKER, { numberValue(it.groups[1]?.value ?: it.groups[2]!!.value) }, { _, _ -> true }),
+        // From the third item on the list is established, so a missing comma before the number is accepted.
+        Markers(COMMA_MARKER, { numberValue(it.groupValues[1]) }, { n, lead -> n > 2 || afterClause(lead) }),
+        Markers(ORDINAL_MARKER, { m -> ORDINALS.indexOfFirst { m.groupValues[1].lowercase().startsWith(it) } + 1 },
+            { _, lead -> afterClause(lead) })
+    )
 
     /**
-     * "1. apples 2. bananas" or "number one apples number two bananas" -> one item per line.
+     * "1. apples 2. bananas", "number one apples number two bananas", "one, apples. two, bananas" or
+     * "first apples, second bananas" -> one item per line.
      * Needs at least two items numbered 1, 2, ... in order, none of them empty; otherwise unchanged.
      */
     fun numberedLists(text: String): String {
-        val markers = MARKER.findAll(text).toList()
+        for (kind in MARKER_KINDS) listFrom(text, kind)?.let { return it }
+        return text
+    }
+
+    private fun listFrom(text: String, kind: Markers): String? {
+        fun lead(m: MatchResult) = text.substring(0, m.range.first).trimEnd(' ', '\t')
+        val markers = kind.regex.findAll(text).toList()
         for (startIdx in markers.indices) {
-            if (markerValue(markers[startIdx]) != 1) continue
+            if (kind.value(markers[startIdx]) != 1) continue
             // A list starts at the beginning, or after . : ! ? or a new line; "we're number one in sales" is not one.
-            val lead = text.substring(0, markers[startIdx].range.first).trimEnd()
-            if (lead.isNotEmpty() && lead.last() !in LIST_START_AFTER) continue
+            val before = lead(markers[startIdx])
+            if (before.isNotEmpty() && before.last() !in LIST_START_AFTER) continue
             val run = mutableListOf(markers[startIdx])
             for (j in startIdx + 1 until markers.size) {
-                if (markerValue(markers[j]) == run.size + 1) run.add(markers[j])
+                val n = run.size + 1
+                if (kind.value(markers[j]) == n && kind.follows(n, lead(markers[j]))) run.add(markers[j])
             }
             if (run.size < 2) continue
             val items = ArrayList<String>()
@@ -85,24 +117,21 @@ object Formatting {
                 items.add(text.substring(run[k].range.last + 1, run[k + 1].range.first).trim().trimEnd(',', ';', '.', ' '))
             }
             val rest = text.substring(run.last().range.last + 1)
-            val br = SENTENCE_BREAK.find(rest)
-            val remainder: String
-            if (br != null) {
-                items.add(rest.substring(0, br.range.first + 1).trim())   // keeps its . ! or ?
-                remainder = rest.substring(br.range.last + 1).trim()
-            } else {
-                items.add(rest.trim().trimEnd(',', ';', ' '))             // keeps a final period
-                remainder = ""
-            }
+            val br = LAST_ITEM_END.find(rest)
+            val end = br?.range?.first ?: rest.length
+            items.add(rest.substring(0, end).trim().trimEnd(',', ';', ' '))   // keeps its . ! or ?
+            val tail = rest.substring(end)
+            val remainder = tail.trim()
+            val breaks = tail.takeWhile { it.isWhitespace() }.count { it == '\n' }.coerceAtLeast(1)
             if (items.any { it.isBlank() }) continue
             val intro = text.substring(0, run.first().range.first).trim().trimEnd(',', ';').trim()
             val sb = StringBuilder()
             if (intro.isNotEmpty()) sb.append(intro).append('\n')
             items.forEachIndexed { i, item -> if (i > 0) sb.append('\n'); sb.append(i + 1).append(". ").append(item) }
-            if (remainder.isNotEmpty()) sb.append('\n').append(remainder)
+            if (remainder.isNotEmpty()) sb.append("\n".repeat(breaks)).append(remainder)
             return sb.toString()
         }
-        return text
+        return null
     }
 
     // ---------- vocabulary ----------

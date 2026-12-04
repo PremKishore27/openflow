@@ -23,6 +23,8 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         fun onPartial(text: String)
         fun onFinal(text: String)
         fun onError(message: String)
+        /** The recognizer's raw text, just before onFinal (on-device speech only). */
+        fun onHeard(report: String) {}
     }
 
     private val main = Handler(Looper.getMainLooper())

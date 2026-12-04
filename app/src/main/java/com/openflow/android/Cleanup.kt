@@ -80,6 +80,16 @@ object Cleanup {
         }
     }
 
+    // "Can you, uh, can you" or "Can you,. Can you": up to three words started again after a hesitation, which
+    // the recognizer writes as a filler, as ",." or as an ellipsis. A plain full stop is not one.
+    private val RESTART = Regex(
+        """\b(\w+(?:['’]\w+)?(?:[ \t]+\w+(?:['’]\w+)?){0,2})""" +
+            """(?:[,.…]*[ \t]*\b(?:um+|uh+|erm+)\b[,.…]*|[ \t]*(?:,[ \t]*\.+|,?[ \t]*(?:\.{2,}|…)))""" +
+            """[ \t]*\1\b""", I
+    )
+
+    fun removeRestarts(text: String) = RESTART.replace(text) { it.groupValues[1] }
+
     fun removeFillers(text: String) = FILLER.replace(text, "")
 
     fun removeStutters(text: String) = STUTTER.replace(text) { m ->
@@ -129,6 +139,7 @@ object Cleanup {
         t = scratchThat(t)
         t = Formatting.likeForLike(t)
         t = selfCorrect(t)
+        t = removeRestarts(t)
         t = removeFillers(t)
         t = removeStutters(t)
         t = Formatting.numberedLists(t)

@@ -11,14 +11,14 @@ import kotlin.math.sqrt
 /**
  * Records from the microphone and transcribes on the phone (Whisper or Parakeet).
  * While you talk, finished pieces (cut at pauses by [Segmenter]) are transcribed one by one on a worker
- * thread and shown through onPartial; when you tap ✓ only the last piece is left to do.
- * Cancel drops everything. [recorded] keeps a copy of all audio for optional cloud transcription.
+ * thread and shown through onPartial. When you tap ✓, a recording of up to [WHOLE_LIMIT] that was cut into
+ * pieces is also heard again in one go (see [Heard]); longer ones only have the last piece left to do.
+ * Cancel drops everything. [recorded] is a copy of the audio, held in memory only.
  */
 class LocalDictation(
     private val ctx: Context,
     private val cb: Dictation.Callback,
-    private val spec: ModelSpec,
-    private val keepAudio: Boolean = false
+    private val spec: ModelSpec
 ) : SpeechEngine {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var recording = false
@@ -32,7 +32,7 @@ class LocalDictation(
     private var audio = ShortArray(0)
     private var audioCount = 0
 
-    /** All recorded audio (16 kHz mono 16-bit), only when [keepAudio] is on. Copies: call off the main thread. */
+    /** All recorded audio (16 kHz mono 16-bit). Copies: call off the main thread. */
     @Synchronized
     fun recorded(): ShortArray = audio.copyOf(audioCount)
 
@@ -47,7 +47,8 @@ class LocalDictation(
             onPartial = { cb.onPartial(it) },
             onFinal = { cb.onFinal(it) },
             onError = { cb.onError(it) },
-            onFailure = { recording = false }   // the model failed: turn the microphone off at once
+            onFailure = { recording = false },  // the model failed: turn the microphone off at once
+            onHeard = { pieces, whole -> cb.onHeard(Heard.report(pieces, whole)) }
         )
         // Load the model while the user is still talking, so transcription starts right away.
         Thread { try { LocalSpeech.get(ctx, spec) } catch (_: Throwable) {} }.start()
@@ -90,7 +91,7 @@ class LocalDictation(
                 }
                 total += take
                 if (take > 0) {
-                    if (keepAudio) keep(buf, take)
+                    keep(buf, take)
                     val done = synchronized(segmenter) { segmenter.feed(chunk) }
                     for (s in done) queue?.submit(s)
                 }
@@ -118,7 +119,8 @@ class LocalDictation(
             recorder?.join(2000)
             if (cancelled) return@Thread
             val tail = synchronized(segmenter) { segmenter.flush() }
-            q?.finish(tail)
+            val short = synchronized(this) { audioCount } <= WHOLE_LIMIT
+            q?.finish(tail, if (short) ({ floats(recorded()) }) else null)
         }.start()
     }
 
@@ -126,5 +128,12 @@ class LocalDictation(
         cancelled = true
         recording = false
         queue?.cancel()
+    }
+
+    private fun floats(a: ShortArray) = FloatArray(a.size) { a[it] / 32768f }
+
+    private companion object {
+        /** 28 s at 16 kHz: what Whisper can hear in one go. */
+        const val WHOLE_LIMIT = 28 * 16_000
     }
 }

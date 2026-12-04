@@ -61,6 +61,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private var expectedField: FieldRef? = null
     private var listenStartMs = 0L
     private var spokenSeconds = 0.0
+    private var heard = ""
     private var target: AccessibilityNodeInfo? = null
     private var pkg = ""
     private var undoStart = -1
@@ -446,10 +447,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             note = "${spec.title} didn't load last time. Using the phone's recognizer."
             spec = null
         }
-        engine = if (spec != null) LocalDictation(applicationContext, this, spec, keepAudio = prefs.cloudTranscriptionReady())
+        engine = if (spec != null) LocalDictation(applicationContext, this, spec)
         else Dictation(this, this)
         listenStartMs = System.currentTimeMillis()
         spokenSeconds = 0.0
+        heard = ""                   // the speech model's raw text for this dictation
         // A crash note or the edit prompt matters more than the hold hint, so the hint never replaces them.
         setBubble(note ?: when {
             editing -> "Say how to change the selected text"
@@ -464,7 +466,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private fun finish() {
         if (state != State.LISTENING) return
         haptic(true)
-        spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0
+        spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0   // before any transcribing
         state = State.WORKING
         wave.clear()
         setBubble(if (engine is LocalDictation) "Transcribing…" else "Working…")
@@ -509,7 +511,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val r = WriteGuard.refusal(v, prefs.historyEnabled) ?: return   // stale: the user cancelled or moved on
         if (dictation && r.keepInHistory && text.isNotBlank()) {
             val ctx = applicationContext
-            val entry = HistoryEntry(System.currentTimeMillis(), text, pkg, spokenSeconds)
+            val entry = HistoryEntry(System.currentTimeMillis(), text, pkg, spokenSeconds, heard)
             Thread { try { History.open(ctx).add(entry) } catch (_: Throwable) {} }.start()
         }
         if (!r.offerCopy || text.isBlank()) { idle(WriteGuard.message(v) ?: "", 3500); return }
@@ -546,6 +548,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     override fun onLevel(level: Float) { wave.push(level) }
 
     override fun onPartial(text: String) { if (state == State.LISTENING) setBubble(text.takeLast(120)) }
+
+    override fun onHeard(report: String) { heard = report }
 
     /** Any engine error ends the dictation: the engine (and its microphone) is stopped and dropped. */
     override fun onError(message: String) {
@@ -703,11 +707,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val seconds = spokenSeconds
         val app = pkg
         val keepText = prefs.historyEnabled
+        val raw = heard
         prefs.saveStats(Stats.record(prefs.stats(), text, seconds, java.time.LocalDate.now()))
         if (!keepText) return
         val ctx = applicationContext
         Thread {
-            try { History.open(ctx).add(HistoryEntry(System.currentTimeMillis(), text, app, seconds)) } catch (_: Exception) {}
+            try { History.open(ctx).add(HistoryEntry(System.currentTimeMillis(), text, app, seconds, raw)) } catch (_: Exception) {}
         }.start()
     }
 

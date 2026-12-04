@@ -20,17 +20,28 @@ class TranscriptQueue(
     private val onFailure: () -> Unit = {},
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "openflow-transcribe").apply { isDaemon = true }
-    }
+    },
+    /** Posted just before onFinal: what the pieces said, and what the whole recording said if heard again. */
+    private val onHeard: (pieces: String, whole: String?) -> Unit = { _, _ -> }
 ) {
     @Volatile private var cancelled = false
     @Volatile private var failed = false
     private val parts = ArrayList<String>()    // only touched on the worker thread
+    @Volatile private var submitted = false
+    @Volatile private var wholeAudio: (() -> FloatArray)? = null
 
     /** A finished piece while the user is still talking. */
-    fun submit(segment: FloatArray) = enqueue(segment, last = false)
+    fun submit(segment: FloatArray) {
+        submitted = true
+        enqueue(segment, last = false)
+    }
 
-    /** The user stopped: transcribe the tail, then deliver everything with onFinal. */
-    fun finish(tail: FloatArray) {
+    /**
+     * The user stopped: transcribe the tail, then deliver everything with onFinal. With [whole], a recording
+     * that was cut into several pieces is also transcribed in one go, which keeps the sentences' context.
+     */
+    fun finish(tail: FloatArray, whole: (() -> FloatArray)? = null) {
+        wholeAudio = whole
         enqueue(tail, last = true)
         executor.shutdown()
     }
@@ -59,11 +70,32 @@ class TranscriptQueue(
         if (cancelled) return
         if (text.isNotEmpty()) parts.add(text)
         val joined = parts.joinToString(" ")
-        when {
-            last -> post(Runnable { if (!cancelled) onFinal(joined) })
-            text.isNotEmpty() -> post(Runnable { if (!cancelled) onPartial(joined) })
+        if (!last) {
+            if (text.isNotEmpty()) post(Runnable { if (!cancelled) onPartial(joined) })
+            return
         }
+        // A failure here costs nothing: the pieces are already transcribed.
+        val whole = wholeAudio?.takeIf { submitted }?.let { audio ->
+            try { transcribe(audio()).trim() } catch (_: Throwable) { null }
+        }
+        if (cancelled) return
+        val chosen = Heard.choose(whole, joined)
+        post(Runnable { if (!cancelled) { onHeard(joined, whole); onFinal(chosen) } })
     }
+}
+
+/** Picks between the whole-recording transcript and the pieces joined together. */
+object Heard {
+    private val SPACE = Regex("\\s+")
+    private fun words(s: String) = s.split(SPACE).count { it.isNotEmpty() }
+
+    /** The whole recording, unless it came back with under 70% of the words the pieces had. */
+    fun choose(whole: String?, pieces: String): String =
+        if (!whole.isNullOrBlank() && words(whole) * 10 >= words(pieces) * 7) whole else pieces
+
+    /** What history keeps so a wrong result can be traced: the raw recognizer text, both versions if two. */
+    fun report(pieces: String, whole: String?): String =
+        if (whole == null) pieces else "In one go: $whole\nIn pieces: $pieces"
 }
 
 /**

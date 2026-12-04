@@ -8,8 +8,9 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - **New app design** with Home, Words, Style and Settings tabs and a first-run setup screen, light and dark.
 - **Hold to talk**, drawn cancel and done buttons, live text with a timer, and **hide the bubble for an hour** by dragging it to the bottom edge.
 - **Parakeet TDT 0.6B v2** (NVIDIA, CC-BY-4.0) as a third on-device model.
-- Long dictations are transcribed at your pauses while you keep talking.
-- Numbered lists, "at 4, actually 3" corrections, spoken brackets, quotes and bullets, optional "press enter".
+- Dictations are transcribed at your pauses while you keep talking. Up to 28 seconds is then heard once more in one go.
+- Numbered lists (from "number one", "one, … two, …" or "first, … second, …"), "at 4, actually 3" corrections, a repeat after "uh" said once, spoken brackets, quotes and bullets, optional "press enter".
+- Hold a history entry to copy what the speech model heard.
 - Writing styles per kind of app, and vocabulary words in the dictionary.
 - History and usage numbers, kept on the phone.
 - Optional **Groq** support with your own free-tier key: polish, voice edits, cloud transcription. Off by default.

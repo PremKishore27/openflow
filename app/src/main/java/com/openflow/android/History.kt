@@ -4,8 +4,11 @@ import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
-/** One past dictation: what was typed, when (ms since 1970), into which app, and how long the user spoke. */
-data class HistoryEntry(val time: Long, val text: String, val app: String, val seconds: Double)
+/**
+ * One past dictation: what was typed, when (ms since 1970), into which app, how long the user spoke, and
+ * [heard], the speech model's raw text ("" when unknown).
+ */
+data class HistoryEntry(val time: Long, val text: String, val app: String, val seconds: Double, val heard: String = "")
 
 /**
  * Dictation history: a private file in the app's own storage, never sent anywhere.
@@ -27,7 +30,8 @@ class History(private val file: File, private val max: Int = MAX) {
         return file.readLines().mapNotNull { line ->
             try {
                 val o = JSONObject(line)
-                HistoryEntry(o.getLong("time"), o.getString("text"), o.optString("app"), o.optDouble("seconds", 0.0))
+                HistoryEntry(o.getLong("time"), o.getString("text"), o.optString("app"), o.optDouble("seconds", 0.0),
+                    o.optString("heard"))
             } catch (_: Exception) { null }
         }
     }
@@ -46,5 +50,6 @@ class History(private val file: File, private val max: Int = MAX) {
     }
 
     private fun encode(e: HistoryEntry) = JSONObject()
-        .put("time", e.time).put("text", e.text).put("app", e.app).put("seconds", e.seconds).toString()
+        .put("time", e.time).put("text", e.text).put("app", e.app).put("seconds", e.seconds)
+        .put("heard", e.heard).toString()
 }

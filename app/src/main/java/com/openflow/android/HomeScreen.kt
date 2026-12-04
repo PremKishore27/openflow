@@ -213,7 +213,7 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
             !on && entries.isNotEmpty() -> "History is off. New dictations are not kept; these stay until you clear them."
             !on -> "History is off. New dictations are not kept."
             entries.isEmpty() -> "On. Kept only on this phone, never sent."
-            else -> "On. Kept only on this phone, newest ${History.MAX}. Tap one to copy it."
+            else -> "On. Kept only on this phone, newest ${History.MAX}. Tap one to copy it; hold to copy what was heard too."
         }
         clearButton.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         list.removeAllViews()
@@ -254,6 +254,10 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
             isFocusable = true
             contentDescription = "${e.text}. $meta. Tap to copy."
             setOnClickListener { a.copy(e.text) }
+            if (e.heard.isNotEmpty()) setOnLongClickListener {
+                a.copy("Typed:\n${e.text}\n\nHeard by the speech model:\n${e.heard}")
+                true
+            }
         }
     }
 

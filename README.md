@@ -89,7 +89,7 @@ Real phone screenshots of the Android overlay are on the way. If you have one to
 | | Feature | Details |
 |---|---|---|
 | 🎙️ | **Floating bubble (Android)** | Tap to talk hands-free, or hold to talk. Live text, a timer, cancel and done. |
-| 🧠 | **On-device speech (Android)** | English Whisper Small or Base, or NVIDIA's Parakeet TDT 0.6B (661 MB, wants about 6 GB of memory). Free and offline. Long dictations are written while you pause, so less waiting at the end. Falls back to the phone's recognizer until you download one. |
+| 🧠 | **On-device speech (Android)** | English Whisper Small or Base, or NVIDIA's Parakeet TDT 0.6B (661 MB, wants about 6 GB of memory). Free and offline. Text appears while you pause; up to 28 seconds is heard once more in one go at the end. Falls back to the phone's recognizer until you download one. |
 | 🧹 | **Clean text** | Adds punctuation, removes fillers and stutters, follows "no wait" and "at 4, actually 3" corrections and "scratch that", makes numbered lists. Say "comma", "new line", "bullet point"; optionally "press enter". |
 | 🔤 | **Smart capitals and spacing** (Android and iPhone) | Reads the text before your cursor so a continuation starts in lower case with the right spacing. |
 | 📖 | **Your words and snippets** | Always spell a name your way. Say "my email" to insert your address. |
@@ -105,7 +105,7 @@ Real phone screenshots of the Android overlay are on the way. If you have one to
 - 🎙️ **With a model downloaded and in use, and cloud AI off, your voice never leaves your Android phone.** Without a model (or if it fails to load), Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
 - ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
 - 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
-- 🗂️ **History** of your own dictations is kept on the phone (newest 200). You can switch it off and clear it.
+- 🗂️ **History** of your own dictations (the typed text and what the speech model heard) is kept on the phone (newest 200). You can switch it off and clear it.
 - 🌐 **The only network calls:** model downloads from Hugging Face, an anonymous *Check for updates* request to GitHub, and Groq or Anthropic if you turn them on.
 - 🚫 **No accounts, no ads, no analytics.** Your API keys and settings stay in the app's private storage.
 - 🔑 **Verify your download:** Android releases are signed with one permanent key. The certificate SHA-256 is `12:FC:F9:4B:20:B8:A9:13:83:98:B1:66:B3:7B:71:BD:D8:D2:49:7D:5E:A4:45:CC:84:2E:8E:F9:B2:37:A7:26`. Check with `apksigner verify --print-certs OpenFlow-Android.apk`.
