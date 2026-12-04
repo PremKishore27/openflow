@@ -19,7 +19,10 @@ object Layout {
             """(?: for [\w'’]+(?: [\w'’]+)?)?\s*[:.,]\s*""", I
     )
     private val SERIES_END = Regex("""[.!?](?=\s|$)|\n|$""")
-    private val NOT_AN_ITEM = Regex("""^(?:if|but|because|so|when|which|who|while|although|then|i|he|she|they|we)\b""", I)
+    // A part that starts like a clause means the next sentence just carried on.
+    private val NOT_AN_ITEM = Regex(
+        """^(?:if|but|because|so|when|which|who|while|although|then|i|he|she|they|we|you|it|this|that|these|those|there)\b""", I
+    )
 
     /** "I need three things: milk, eggs and bread." -> a numbered list; "shopping list: ..." -> bullets. */
     fun announcedLists(text: String): String {
@@ -52,9 +55,11 @@ object Layout {
     }
 
     // ---------- email ----------
+    // After the greeting word only names (capitalised) or words like "team": "Hey can you," is not a greeting.
     private val GREETING = Regex(
-        """^((?:hi|hello|hey|dear|good (?:morning|afternoon|evening))""" +
-            """(?: (?:(?:mr|mrs|ms|dr)\. )?[\p{L}'’-]+){0,3})\s*[,.!]\s+(?=\S)""", I
+        """^((?i:hi|hello|hey|dear|good (?:morning|afternoon|evening))""" +
+            """(?: (?:(?i:mr|mrs|ms|dr)\. )?(?:\p{Lu}[\p{L}'’-]*|(?i:team|all|there|everyone|sir|madam|folks|both)\b)){0,3})""" +
+            """\s*[,.!]\s+(?=\S)"""
     )
     private const val FORMAL_CLOSE = "best regards|kind regards|warm regards|regards|best wishes|yours sincerely|sincerely"
     private const val CASUAL_CLOSE = "many thanks|thanks so much|thanks|thank you|cheers|best"

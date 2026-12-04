@@ -20,7 +20,7 @@ struct NotesMock: View {
                     bullet("Book the venue before the 12th")
                 }
                 HStack(spacing: 6) {
-                    Image(systemName: "waveform").foregroundStyle(Theme.blue)
+                    Image(systemName: "waveform").foregroundStyle(Theme.accent)
                     Text("Typed by voice, no keyboard needed").font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -29,7 +29,7 @@ struct NotesMock: View {
 
     private func bullet(_ s: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Circle().fill(Theme.blue).frame(width: 6, height: 6).padding(.top, 7)
+            Circle().fill(Theme.accent).frame(width: 6, height: 6).padding(.top, 7)
             Text(s).font(.body)
         }
     }
@@ -101,9 +101,9 @@ struct KeyboardStepsMock: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
-                Text("Settings").foregroundStyle(Theme.blue)
+                Text("Settings").foregroundStyle(Theme.accent)
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
-                Text("OpenFlow").foregroundStyle(Theme.blue)
+                Text("OpenFlow").foregroundStyle(Theme.accent)
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
                 Text("Keyboards").bold()
             }
@@ -148,9 +148,9 @@ struct MicPermissionMock: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                     Divider()
                     HStack {
-                        Text("Don't Allow").frame(maxWidth: .infinity).foregroundStyle(Theme.blue)
+                        Text("Don't Allow").frame(maxWidth: .infinity).foregroundStyle(Theme.accent)
                         Divider().frame(height: 22)
-                        Text("OK").bold().frame(maxWidth: .infinity).foregroundStyle(Theme.blue)
+                        Text("OK").bold().frame(maxWidth: .infinity).foregroundStyle(Theme.accent)
                     }
                     .font(.body)
                 }
@@ -170,7 +170,7 @@ struct GlobeKeyMock: View {
             HStack(spacing: 8) {
                 key("123", width: 54)
                 ZStack {
-                    Circle().stroke(Theme.blue.opacity(0.5), lineWidth: 3)
+                    Circle().stroke(Theme.accent.opacity(0.5), lineWidth: 3)
                         .frame(width: 46, height: 46).scaleEffect(pulse ? 1.35 : 1).opacity(pulse ? 0 : 1)
                     Image(systemName: "globe").font(.title3).foregroundStyle(.white)
                         .frame(width: 46, height: 40).background(Theme.gradient, in: RoundedRectangle(cornerRadius: 8))

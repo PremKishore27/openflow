@@ -1,10 +1,16 @@
 import UIKit
 
 /// The OpenFlow keyboard. iOS doesn't let keyboards use the microphone, so the mic key opens the
-/// OpenFlow app, which records. When you come back, the text is inserted here.
+/// OpenFlow app, which records. When you come back, the text is inserted here, and you can undo it.
 final class KeyboardViewController: UIInputViewController {
     private let status = UILabel()
     private var micButton: UIButton!
+    private var undoButton: UIButton!
+    /// What was just typed, for undo.
+    private var typed: String?
+
+    private static let yellow = UIColor(red: 0.949, green: 0.761, blue: 0.188, alpha: 1)
+    private static let vinyl = UIColor(red: 0.043, green: 0.043, blue: 0.059, alpha: 1)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -18,7 +24,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func build() {
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = .clear
 
         status.text = hasFullAccess ? "Tap the mic, speak, then swipe back" : "Turn on Allow Full Access for OpenFlow in Settings"
         status.font = .preferredFont(forTextStyle: .footnote)
@@ -26,11 +32,35 @@ final class KeyboardViewController: UIInputViewController {
         status.textAlignment = .center
         status.numberOfLines = 2
 
-        // One big mic key, like Wispr Flow's keyboard.
-        micButton = makeKey(title: "🎙  Tap to dictate", background: .systemBlue, foreground: .white, action: #selector(dictateTapped))
-        micButton.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
-        micButton.layer.cornerRadius = 16
+        // One big translucent capsule, the same shape as the Android bubble.
+        var mic = UIButton.Configuration.filled()
+        mic.title = "Tap to dictate"
+        mic.image = UIImage(systemName: "waveform")
+        mic.imagePadding = 10
+        mic.baseBackgroundColor = Self.vinyl.withAlphaComponent(0.76)
+        mic.baseForegroundColor = .white
+        mic.cornerStyle = .capsule
+        mic.background.strokeColor = UIColor.white.withAlphaComponent(0.22)
+        mic.background.strokeWidth = 1
+        micButton = UIButton(configuration: mic)
+        micButton.addTarget(self, action: #selector(dictateTapped), for: .touchUpInside)
         micButton.heightAnchor.constraint(equalToConstant: 64).isActive = true
+
+        var undo = UIButton.Configuration.filled()
+        undo.title = "Undo"
+        undo.image = UIImage(systemName: "arrow.uturn.backward")
+        undo.imagePadding = 6
+        undo.baseBackgroundColor = Self.yellow
+        undo.baseForegroundColor = Self.vinyl
+        undo.cornerStyle = .capsule
+        undoButton = UIButton(configuration: undo)
+        undoButton.addTarget(self, action: #selector(undoTapped), for: .touchUpInside)
+        undoButton.isHidden = true
+
+        let top = UIStackView(arrangedSubviews: [micButton, undoButton])
+        top.axis = .horizontal
+        top.spacing = 8
+        undoButton.widthAnchor.constraint(equalToConstant: 108).isActive = true
 
         let globe = makeKey(title: "🌐", background: .tertiarySystemFill, foreground: .label, action: nil)
         globe.addTarget(self, action: #selector(nextKeyboardTapped), for: .touchUpInside)
@@ -47,7 +77,7 @@ final class KeyboardViewController: UIInputViewController {
         delete.widthAnchor.constraint(equalToConstant: 56).isActive = true
         enter.widthAnchor.constraint(equalToConstant: 76).isActive = true
 
-        let stack = UIStackView(arrangedSubviews: [status, micButton, keys])
+        let stack = UIStackView(arrangedSubviews: [status, top, keys])
         stack.axis = .vertical
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -105,13 +135,35 @@ final class KeyboardViewController: UIInputViewController {
     private func insertPendingDictation() {
         guard let text = SharedStore.takeResult() else { return }
         let before = textDocumentProxy.documentContextBeforeInput
-        let fitted = ContextFit.fit(text, before: before)
+        let protected = Cleanup.protectedWords(SharedStore.dictionary, vocabulary: SharedStore.vocabulary)
+        let fitted = ContextFit.fit(text, before: before, protected: protected)
         textDocumentProxy.insertText(fitted)
-        status.text = "Inserted your dictation"
+        typed = fitted
+        undoButton.isHidden = false
+        status.text = "Typed your dictation"
+    }
+
+    /// Removes the last dictation, only if it is still right before the cursor.
+    @objc private func undoTapped() {
+        guard let text = typed else { return }
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        // iOS may show only the end of a long text, so compare what both have.
+        if !before.isEmpty && (before.hasSuffix(text) || text.hasSuffix(before)) {
+            for _ in 0..<text.count { textDocumentProxy.deleteBackward() }
+            status.text = "Removed the last dictation"
+        } else {
+            status.text = "Can't undo: the text has changed"
+        }
+        forgetUndo()
+    }
+
+    private func forgetUndo() {
+        typed = nil
+        undoButton.isHidden = true
     }
 
     @objc private func nextKeyboardTapped() { advanceToNextInputMode() }
-    @objc private func spaceTapped() { textDocumentProxy.insertText(" ") }
-    @objc private func deleteTapped() { textDocumentProxy.deleteBackward() }
-    @objc private func returnTapped() { textDocumentProxy.insertText("\n") }
+    @objc private func spaceTapped() { forgetUndo(); textDocumentProxy.insertText(" ") }
+    @objc private func deleteTapped() { forgetUndo(); textDocumentProxy.deleteBackward() }
+    @objc private func returnTapped() { forgetUndo(); textDocumentProxy.insertText("\n") }
 }

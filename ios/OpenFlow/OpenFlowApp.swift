@@ -11,19 +11,24 @@ struct OpenFlowApp: App {
             Group {
                 if onboarded {
                     TabView {
-                        RecordView(session: session)
-                            .tabItem { Label("Dictate", systemImage: "mic.fill") }
+                        HomeView(session: session)
+                            .tabItem { Label("Home", systemImage: "house.fill") }
+                        WordsView()
+                            .tabItem { Label("Words", systemImage: "character.book.closed.fill") }
+                        StyleView()
+                            .tabItem { Label("Style", systemImage: "textformat") }
                         SettingsView()
-                            .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                            .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
                     }
-                    .tint(.blue)
                 } else {
                     OnboardingView(session: session) { onboarded = true }
                 }
             }
+            .tint(Theme.accent)
             // The keyboard's mic key opens openflow://record: show the recorder over whatever is on screen.
             .fullScreenCover(isPresented: $showRecorder) {
-                RecordView(session: session, onClose: { showRecorder = false })
+                RecordView(session: session, onClose: { session.cancel(); showRecorder = false })
+                    .tint(Theme.accent)
             }
             .onOpenURL { url in
                 if url.host == "record" {

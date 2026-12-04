@@ -34,3 +34,6 @@ default	yes	Hi Priya.	Hi Priya.
 default	yes	Thanks for the update.	Thanks for the update.
 default	yes	I wanted to say thanks.	I wanted to say thanks.
 default	no	Hi Priya, thanks for the update. Best regards, Sam.	Hi Priya,\n\nThanks for the update.\n\nBest regards,\nSam
+default	yes	Hey can you, send the file today.	Hey can you, send the file today.
+default	no	We discussed three things. It was long, boring and pointless.	We discussed three things. It was long, boring and pointless.
+default	yes	Good morning Priya, the build is ready.	Good morning Priya,\n\nThe build is ready.

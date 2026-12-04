@@ -7,43 +7,50 @@ import Speech
 /// Uses only Apple frameworks: no third-party code.
 @MainActor
 final class DictationSession: ObservableObject {
-    @Published private(set) var isRecording = false
+    enum Phase { case idle, listening, writing }
+
+    @Published private(set) var phase = Phase.idle
     @Published private(set) var transcript = ""
     @Published private(set) var finished: String?
-    @Published private(set) var level: CGFloat = 0
+    /// Recent loudness, oldest first, for the voice bars.
+    @Published private(set) var levels = [CGFloat](repeating: 0, count: 21)
+    @Published private(set) var startedAt: Date?
     @Published var message: String?
 
     private let audio = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private let recognizer = SFSpeechRecognizer(locale: Locale.current)
-    private var delivered = false
+    /// +1 on every new dictation and cancel, so nothing late from an older one is delivered.
+    private var generation = 0
+    private var seconds = 0.0
+    private var lastLevel = Date.distantPast
 
     /// Called when the keyboard opens OpenFlow with openflow://record.
     func requestStart() {
-        start()
-    }
-
-    func toggle() {
-        isRecording ? stop() : start()
+        if phase == .idle { start() }
     }
 
     func start() {
+        generation += 1
+        let asked = generation
         AVAudioApplication.requestRecordPermission { [weak self] granted in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, asked == self.generation else { return }
                 guard granted else { self.message = "Microphone is off. Turn it on in Settings."; return }
                 SFSpeechRecognizer.requestAuthorization { status in
                     Task { @MainActor in
+                        guard asked == self.generation else { return }
                         guard status == .authorized else { self.message = "Speech recognition is off. Turn it on in Settings."; return }
-                        self.beginRecording()
+                        self.beginRecording(asked)
                     }
                 }
             }
         }
     }
 
-    private func beginRecording() {
+    private func beginRecording(_ id: Int) {
+        guard phase == .idle else { return }
         guard let recognizer, recognizer.isAvailable else { message = "Speech recognition isn't available right now."; return }
         do {
             let session = AVAudioSession.sharedInstance()
@@ -52,6 +59,8 @@ final class DictationSession: ObservableObject {
 
             let req = SFSpeechAudioBufferRecognitionRequest()
             req.shouldReportPartialResults = true
+            req.addsPunctuation = true
+            req.contextualStrings = SharedStore.vocabulary
             if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
 
             let input = audio.inputNode
@@ -60,25 +69,26 @@ final class DictationSession: ObservableObject {
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 req.append(buffer)
                 let level = DictationSession.rmsLevel(buffer)
-                Task { @MainActor in self?.level = level }
+                Task { @MainActor in self?.push(level) }
             }
             audio.prepare()
             try audio.start()
 
-            delivered = false
             transcript = ""
             finished = nil
             message = nil
+            levels = [CGFloat](repeating: 0, count: levels.count)
             request = req
-            isRecording = true
+            startedAt = Date()
+            phase = .listening
             task = recognizer.recognitionTask(with: req) { [weak self] result, error in
                 Task { @MainActor in
-                    guard let self else { return }
+                    guard let self, id == self.generation else { return }
                     if let result {
                         self.transcript = result.bestTranscription.formattedString
-                        if result.isFinal { self.deliver() }
+                        if result.isFinal { self.deliver(id) }
                     }
-                    if error != nil { self.deliver() }
+                    if error != nil { self.deliver(id) }
                 }
             }
         } catch {
@@ -87,36 +97,61 @@ final class DictationSession: ObservableObject {
         }
     }
 
+    private func push(_ level: CGFloat) {
+        // About twenty new bars a second.
+        guard phase == .listening, Date().timeIntervalSince(lastLevel) >= 0.05 else { return }
+        lastLevel = Date()
+        levels.removeFirst()
+        levels.append(level)
+    }
+
     func stop() {
-        guard isRecording else { return }
-        isRecording = false
+        guard phase == .listening else { return }
+        seconds = Date().timeIntervalSince(startedAt ?? Date())
+        phase = .writing
         cleanupAudio()
         request?.endAudio()
         // Safety net: if no final result arrives, deliver what we have.
+        let id = generation
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2.5))
-            self.deliver()
+            self.deliver(id)
         }
     }
 
-    private func cleanupAudio() {
-        audio.stop()
-        audio.inputNode.removeTap(onBus: 0)
-        level = 0
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-
-    private func deliver() {
-        guard !delivered else { return }
-        delivered = true
+    /// Nothing from this dictation is kept or typed.
+    func cancel() {
+        generation += 1
+        cleanupAudio()
         task?.cancel()
         task = nil
         request = nil
-        isRecording = false
-        let raw = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty else { message = "Didn't catch that. Try again."; return }
-        let cleaned = Cleanup.clean(raw, dictionary: SharedStore.dictionary, spoken: SharedStore.spoken)
+        transcript = ""
+        phase = .idle
+    }
+
+    private func cleanupAudio() {
+        guard audio.isRunning else { return }
+        audio.stop()
+        audio.inputNode.removeTap(onBus: 0)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func deliver(_ id: Int) {
+        guard id == generation, phase != .idle else { return }
+        if phase == .listening { seconds = Date().timeIntervalSince(startedAt ?? Date()) }
+        generation += 1
+        cleanupAudio()
+        task?.cancel()
+        task = nil
+        request = nil
+        phase = .idle
+        let raw = transcript.trimmed
+        transcript = ""
+        let cleaned = raw.isEmpty ? "" : SharedStore.cleaned(raw)
+        guard !cleaned.isEmpty else { message = "Didn't catch that. Try again."; return }
         SharedStore.saveResult(cleaned)
+        SharedStore.record(text: cleaned, heard: raw, seconds: seconds)
         finished = cleaned
     }
 

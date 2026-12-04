@@ -10,7 +10,9 @@ enum Layout {
         #"(?:^|(?<=[.!?]\s)|(?<=\n))(?:(?:my|our|the) )?(?:shopping|grocery|to-?do|to do|packing) list"#
         + #"(?: for [\w'’]+(?: [\w'’]+)?)?\s*[:.,]\s*"#, ci: true)
     private static let seriesEnd = Rx(#"[.!?](?=\s|$)|\n|$"#)
-    private static let notAnItem = Rx(#"^(?:if|but|because|so|when|which|who|while|although|then|i|he|she|they|we)\b"#, ci: true)
+    // A part that starts like a clause means the next sentence just carried on.
+    private static let notAnItem = Rx(
+        #"^(?:if|but|because|so|when|which|who|while|although|then|i|he|she|they|we|you|it|this|that|these|those|there)\b"#, ci: true)
     private static let leadingAnd = Rx(#"^and\s+"#, ci: true)
     private static let joiningAnd = Rx(#"\s+and\s+"#, ci: true)
 
@@ -42,9 +44,11 @@ enum Layout {
     }
 
     // MARK: email
+    // After the greeting word only names (capitalised) or words like "team": "Hey can you," is not a greeting.
     private static let greetingRx = Rx(
-        #"^((?:hi|hello|hey|dear|good (?:morning|afternoon|evening))"#
-        + #"(?: (?:(?:mr|mrs|ms|dr)\. )?[\p{L}'’-]+){0,3})\s*[,.!]\s+(?=\S)"#, ci: true)
+        #"^((?i:hi|hello|hey|dear|good (?:morning|afternoon|evening))"#
+        + #"(?: (?:(?i:mr|mrs|ms|dr)\. )?(?:\p{Lu}[\p{L}'’-]*|(?i:team|all|there|everyone|sir|madam|folks|both)\b)){0,3})"#
+        + #"\s*[,.!]\s+(?=\S)"#)
     private static let formalClose = "best regards|kind regards|warm regards|regards|best wishes|yours sincerely|sincerely"
     private static let casualClose = "many thanks|thanks so much|thanks|thank you|cheers|best"
     private static let signOff = Rx(

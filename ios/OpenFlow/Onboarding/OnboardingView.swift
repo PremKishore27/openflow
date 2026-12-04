@@ -96,7 +96,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 8) {
                 status(keyboardSeen ? "OpenFlow keyboard is showing" : "Switch to the OpenFlow keyboard", done: keyboardSeen)
                 if keyboardSeen { status(fullAccess ? "Full Access is on" : "Turn on Allow Full Access", done: fullAccess) }
-                Text("Tap 🎙 Dictate. OpenFlow opens and listens. Tap the red button when you're done, then swipe back. Your text appears in the box.")
+                Text("Tap 🎙 Dictate. OpenFlow opens and listens. Tap the yellow tick when you're done, then swipe back. Your text appears in the box.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.top, 10)
@@ -119,9 +119,9 @@ struct OnboardingView: View {
             if on { picked.remove(use) } else { picked.insert(use) }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: use.symbol).font(.title3).foregroundStyle(on ? .white : Theme.blue)
+                Image(systemName: use.symbol).font(.title3).foregroundStyle(on ? .white : Theme.accent)
                     .frame(width: 40, height: 40)
-                    .background(on ? AnyShapeStyle(Color.white.opacity(0.2)) : AnyShapeStyle(Theme.blue.opacity(0.12)), in: Circle())
+                    .background(on ? AnyShapeStyle(Color.white.opacity(0.2)) : AnyShapeStyle(Theme.accent.opacity(0.12)), in: Circle())
                 Text(use.title).font(.headline)
                 Spacer()
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)

@@ -5,7 +5,6 @@ import UIKit
 
 struct SettingsView: View {
     @State private var spoken = SharedStore.spoken
-    @State private var dictionary = SharedStore.dictionaryText
     @State private var micOn = AVAudioApplication.shared.recordPermission == .granted
     @Environment(\.openURL) private var openURL
     @AppStorage("onboarded") private var onboarded = true
@@ -43,15 +42,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    TextEditor(text: $dictionary)
-                        .frame(minHeight: 120)
-                        .font(.body.monospaced())
-                } header: {
-                    Text("Dictionary")
-                } footer: {
-                    Text("One “heard = written” pair per line, for example: open flow = OpenFlow")
-                }
-                Section {
                     Button {
                         updateStatus = "Checking GitHub…"
                         Task {
@@ -83,7 +73,6 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .onChange(of: spoken) { _, new in SharedStore.spoken = new }
-            .onChange(of: dictionary) { _, new in SharedStore.dictionaryText = new }
         }
     }
 }

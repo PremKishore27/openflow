@@ -1,25 +1,43 @@
 import SwiftUI
+import UIKit
 
 enum Theme {
-    static let indigo = Color(red: 0.37, green: 0.36, blue: 0.90)
-    static let blue = Color(red: 0.04, green: 0.52, blue: 1.0)
-    static let gradient = LinearGradient(colors: [indigo, blue], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// The same colours as the Android app: a yellow record label on near-black vinyl.
+    static let yellow = Color(red: 0.949, green: 0.761, blue: 0.188)
+    static let vinyl = Color(red: 0.043, green: 0.043, blue: 0.059)
+    /// Text and symbols that must stand out: near-black on light screens, yellow on dark ones.
+    static let accent = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.949, green: 0.761, blue: 0.188, alpha: 1)
+        : UIColor(red: 0.078, green: 0.078, blue: 0.086, alpha: 1) })
+    /// Dark fill that carries white symbols, on light and dark screens.
+    static let gradient = LinearGradient(colors: [Color(red: 0.22, green: 0.22, blue: 0.25), vinyl],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+
+/// The five white voice bars of the logo, without the disc behind them.
+struct LogoBars: View {
+    var size: CGFloat
+    private let heights: [CGFloat] = [0.175, 0.325, 0.5, 0.325, 0.175]
+
+    var body: some View {
+        HStack(spacing: size * 0.07) {
+            ForEach(0..<5, id: \.self) { i in
+                Capsule().fill(.white).frame(width: size * 0.075, height: size * heights[i])
+            }
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 /// The OpenFlow logo: five white voice bars on a flat near-black circle. Same shape as the app icon.
 struct LogoMark: View {
     var size: CGFloat = 80
-    private let heights: [CGFloat] = [0.175, 0.325, 0.5, 0.325, 0.175]
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(red: 0.043, green: 0.043, blue: 0.059))
+            Circle().fill(Theme.vinyl)
             Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: max(1, size / 48))
-            HStack(spacing: size * 0.07) {
-                ForEach(0..<5, id: \.self) { i in
-                    Capsule().fill(.white).frame(width: size * 0.075, height: size * heights[i])
-                }
-            }
+            LogoBars(size: size)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -43,10 +61,10 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
+            .foregroundStyle(enabled ? Theme.vinyl : .white)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(enabled ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.gray.opacity(0.4)),
+            .background(enabled ? AnyShapeStyle(Theme.yellow) : AnyShapeStyle(Color.gray.opacity(0.4)),
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
