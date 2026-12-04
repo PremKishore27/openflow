@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var picked: Set<UseCase> = Set(SharedStore.useCases.compactMap(UseCase.init(rawValue:)))
     @State private var keyboardAdded = Setup.keyboardAdded
     @State private var micOK = Setup.micGranted && Setup.speechGranted
+    @State private var micRefused = Setup.permissionsRefused
     @State private var keyboardSeen = SharedStore.keyboardSeen
     @State private var fullAccess = SharedStore.keyboardFullAccess
     @State private var tryText = ""
@@ -83,9 +84,9 @@ struct OnboardingView: View {
         case .mic:
             header("Allow the microphone", "OpenFlow needs it to hear what you say. Speech is recognised on your iPhone when iOS allows.")
             MicPermissionMock().padding(.top, 12)
-            status(micOK ? "Microphone and speech allowed" : "Not allowed yet", done: micOK)
+            status(micOK ? "Microphone and speech allowed" : micRefused ? "Turned off. Allow both in Settings." : "Not allowed yet", done: micOK)
         case .tryIt:
-            header("Try it", "Tap the box, switch to the OpenFlow keyboard, then tap Dictate.")
+            header("Try it", "Tap the box, switch to the OpenFlow keyboard, then tap “Tap to dictate”.")
             GlobeKeyMock().padding(.top, 12)
             TextField("Tap here, then speak…", text: $tryText, axis: .vertical)
                 .lineLimit(3...6)
@@ -96,7 +97,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 8) {
                 status(keyboardSeen ? "OpenFlow keyboard is showing" : "Switch to the OpenFlow keyboard", done: keyboardSeen)
                 if keyboardSeen { status(fullAccess ? "Full Access is on" : "Turn on Allow Full Access", done: fullAccess) }
-                Text("Tap 🎙 Dictate. OpenFlow opens and listens. Tap the yellow tick when you're done, then swipe back. Your text appears in the box.")
+                Text("Tap **Tap to dictate**. OpenFlow opens and listens. Tap the yellow tick when you're done, then swipe back. Your text appears in the box.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.top, 10)
@@ -157,10 +158,11 @@ struct OnboardingView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 if !keyboardAdded { skip("Skip for now") }
             case .mic:
-                Button(micOK ? "Continue" : "Allow microphone") {
-                    if micOK { go(.next) } else { Setup.requestPermissions { refresh() } }
+                Button(micOK ? "Continue" : micRefused ? "Open Settings" : "Allow microphone") {
+                    if micOK { go(.next) } else if micRefused { Setup.openSettings() } else { Setup.requestPermissions { refresh() } }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                if !micOK { skip("Skip for now") }
             case .tryIt:
                 Button(tryText.isEmpty ? "Skip, I'll try later" : "Finish") { finish() }
                     .buttonStyle(PrimaryButtonStyle(enabled: true))
@@ -204,6 +206,7 @@ struct OnboardingView: View {
     private func refresh() {
         keyboardAdded = Setup.keyboardAdded
         micOK = Setup.micGranted && Setup.speechGranted
+        micRefused = Setup.permissionsRefused
         keyboardSeen = SharedStore.keyboardSeen
         fullAccess = SharedStore.keyboardFullAccess
         // Text from the keyboard arrives in the shared store; show it here if the try-it box is focused.

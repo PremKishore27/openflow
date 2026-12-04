@@ -5,7 +5,7 @@ struct StyleView: View {
     @State private var style = SharedStore.style
     @State private var email = SharedStore.emailLayout
 
-    private let sample = "Hi Sam, thanks for the update. I'm gonna review it tomorrow. Best regards, Alex."
+    private let sample = "Hi Sam, thanks for the update. I'm gonna review it tomorrow. Thanks, Alex."
 
     var body: some View {
         NavigationStack {

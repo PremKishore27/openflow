@@ -7,6 +7,12 @@ enum Setup {
     static var micGranted: Bool { AVAudioApplication.shared.recordPermission == .granted }
     static var speechGranted: Bool { SFSpeechRecognizer.authorizationStatus() == .authorized }
 
+    /// True when either was refused: iOS won't ask again, only Settings can change it.
+    static var permissionsRefused: Bool {
+        let speech = SFSpeechRecognizer.authorizationStatus()
+        return AVAudioApplication.shared.recordPermission == .denied || speech == .denied || speech == .restricted
+    }
+
     /// Asks for the microphone, then speech recognition. Calls `done` on the main queue.
     static func requestPermissions(_ done: @escaping () -> Void) {
         AVAudioApplication.requestRecordPermission { _ in

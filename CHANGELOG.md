@@ -13,7 +13,8 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Home, Words, Style and Settings tabs in the new look.
 - A see-through dictation bar with cancel, voice bars, timer and tick, and an Undo key on the keyboard.
 - History and numbers, snippets, one writing style, email layout, and the same text rules as Android.
-- Not yet run on an iPhone.
+- Setup guide: the microphone page can be skipped, and offers Settings if you refused before.
+- Checked in the iPhone simulator; not yet run on a real iPhone, and dictation not yet tried.
 
 ## 0.14.0
 

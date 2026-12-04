@@ -140,6 +140,7 @@ struct MicPermissionMock: View {
         VStack(spacing: 20) {
             Image(systemName: "mic.fill").font(.system(size: 44, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 96, height: 96).background(Theme.gradient, in: Circle())
+            Text("Your iPhone will ask like this:").font(.subheadline).foregroundStyle(.secondary)
             Card {
                 VStack(spacing: 12) {
                     Text("“OpenFlow” would like to access the microphone")
@@ -157,6 +158,10 @@ struct MicPermissionMock: View {
                 .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 20)
+            // A picture, not the real prompt: faded so nobody tries to tap it.
+            .opacity(0.55)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }
