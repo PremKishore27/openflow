@@ -53,7 +53,7 @@ object Formatting {
     // ---------- numbered lists ----------
     private val WORD_NUMBERS = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
     private val MARKER = Regex(
-        """(?:\bnumber\s+(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b[,.:]?|(?<![\w.,])(\d{1,2})[.)](?=\s|$))\s*""",
+        """(?:\b(?:number|step)\s+(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b[,.:]?|(?<![\w.,])(\d{1,2})[.)](?=\s|$))\s*""",
         I
     )
     // "One, call the bank. 2, buy groceries": a number with a comma after it.
@@ -74,6 +74,28 @@ object Formatting {
     private const val CLAUSE_END = ".,;:!?\n"
 
     private fun numberValue(w: String) = w.lowercase().let { it.toIntOrNull() ?: (WORD_NUMBERS.indexOf(it) + 1) }
+
+    // After a "first" list has two items or begins one, "then,", "next,", "finally," carry it on.
+    private val NEXT_MARKER = Regex(
+        """\b(then|next|finally|lastly)\b(?:,|(?=\s+(?:I|we|you|they|he|she)\b))\s*""", I
+    )
+
+    /** The intro of a list, when it announces one: a colon at its end, and no "So," at its start. */
+    private val ANNOUNCES = Regex("""\b(?:plan|list|things?|items?|steps?|following|agenda|tasks?|points?)\b""", I)
+    private val OPENING_SO = Regex("""^(?:(?:okay|ok|alright)[,.]?\s+)?so(?:\s+yeah)?,\s*""", I)
+
+    private fun intro(raw: String): String {
+        var t = OPENING_SO.replace(raw.trim().trimEnd(',', ';').trim(), "")
+        val sentence = t.trimEnd('.').let { s -> s.substring(maxOf(s.lastIndexOf('.'), s.lastIndexOf('!'), s.lastIndexOf('?'), s.lastIndexOf('\n')) + 1) }
+        if (ANNOUNCES.containsMatchIn(sentence) && t.isNotEmpty() && t.last() !in "!?:") t = t.trimEnd('.') + ":"
+        return t.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    /** List items carry no full stop; questions and exclamations keep their mark. */
+    private fun item(raw: String): String {
+        val t = raw.trim().trimEnd(',', ';', ' ')
+        return if (t.endsWith(".") && !t.endsWith("..")) t.dropLast(1) else t
+    }
 
     /** One way of saying list numbers. [follows] says whether the [n]th marker may follow the text before it. */
     private class Markers(val regex: Regex, val value: (MatchResult) -> Int, val follows: (n: Int, lead: String) -> Boolean)
@@ -111,20 +133,29 @@ object Formatting {
                 val n = run.size + 1
                 if (kind.value(markers[j]) == n && kind.follows(n, lead(markers[j]))) run.add(markers[j])
             }
+            if (kind.regex === ORDINAL_MARKER) {
+                // "First, … Then, … Finally, …": only clause-starting words after the last counted item.
+                for (m in NEXT_MARKER.findAll(text, run.last().range.last + 1)) {
+                    // With only "first" so far, "then we ate" is a story; it takes "then," to make a second item.
+                    if (afterClause(lead(m)) && (run.size > 1 || m.value.contains(','))) run.add(m)
+                    if (run.size > 1 && m.groupValues[1].lowercase().let { it == "finally" || it == "lastly" }) break
+                }
+                // "First, thank you for coming. Then we ate." has no marker after "then", so it stays a sentence.
+            }
             if (run.size < 2) continue
             val items = ArrayList<String>()
             for (k in 0 until run.size - 1) {
-                items.add(text.substring(run[k].range.last + 1, run[k + 1].range.first).trim().trimEnd(',', ';', '.', ' '))
+                items.add(item(text.substring(run[k].range.last + 1, run[k + 1].range.first)))
             }
             val rest = text.substring(run.last().range.last + 1)
             val br = LAST_ITEM_END.find(rest)
             val end = br?.range?.first ?: rest.length
-            items.add(rest.substring(0, end).trim().trimEnd(',', ';', ' '))   // keeps its . ! or ?
+            items.add(item(rest.substring(0, end)))
             val tail = rest.substring(end)
             val remainder = tail.trim()
             val breaks = tail.takeWhile { it.isWhitespace() }.count { it == '\n' }.coerceAtLeast(1)
             if (items.any { it.isBlank() }) continue
-            val intro = text.substring(0, run.first().range.first).trim().trimEnd(',', ';').trim()
+            val intro = intro(text.substring(0, run.first().range.first))
             val sb = StringBuilder()
             if (intro.isNotEmpty()) sb.append(intro).append('\n')
             items.forEachIndexed { i, item -> if (i > 0) sb.append('\n'); sb.append(i + 1).append(". ").append(item) }

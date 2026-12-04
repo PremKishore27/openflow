@@ -98,7 +98,7 @@ object Styles {
         for ((rx, rep) in SLANG) t = rx.replace(t) { sameCase(it.value, rep) }
         val lastLine = t.substringAfterLast('\n')
         if (t.isNotEmpty() && (t.last().isLetterOrDigit() || t.last() == ')' || t.last() == '"') &&
-            !LIST_LINE.containsMatchIn(lastLine)) t += "."
+            !LIST_LINE.containsMatchIn(lastLine) && !Layout.endsWithSignOff(t)) t += "."
         return t
     }
 }

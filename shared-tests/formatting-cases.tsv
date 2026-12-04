@@ -1,0 +1,36 @@
+# Text as a speech model writes it, and what OpenFlow should type. Read by both the Android tests
+# (SharedCasesTest.kt) and the iPhone check (scripts/check-swift.sh), so the two stay the same.
+# Columns, separated by tabs: style, email app (yes/no), heard, typed. \n stands for a new line.
+default	no	number one apples number two bananas number three oranges	1. Apples\n2. Bananas\n3. Oranges
+default	no	1. Apples, 2. Bananas, 3. Oranges. See you soon.	1. Apples\n2. Bananas\n3. Oranges\nSee you soon.
+default	no	Here is my plan for tomorrow. One, call the bank. 2, buy groceries 3, send a report After that I have 2 meetings and 1 phone call	Here is my plan for tomorrow:\n1. Call the bank\n2. Buy groceries\n3. Send a report\nAfter that I have 2 meetings and 1 phone call
+default	no	So, here is my plan. First, call the bank. Second, buy groceries.	Here is my plan:\n1. Call the bank\n2. Buy groceries
+default	no	Thanks for the update. First I will check the budget, second I will confirm the date.\nBest regards.	Thanks for the update.\n1. I will check the budget\n2. I will confirm the date\nBest regards.
+default	no	First, open the settings. Then, tap about. Finally, check for updates.	1. Open the settings\n2. Tap about\n3. Check for updates
+default	no	First, call Sam. Second, book the room. Lastly, send the invite.	1. Call Sam\n2. Book the room\n3. Send the invite
+default	no	Step one, open the app. Step two, tap the bubble.	1. Open the app\n2. Tap the bubble
+default	no	First, are you free? Second, can you drive?	1. Are you free?\n2. Can you drive?
+default	no	I need three things: milk, eggs and bread.	I need three things:\n1. Milk\n2. Eggs\n3. Bread
+default	no	We have to do the following. Call the bank, buy groceries, and send the report.	We have to do the following:\n- Call the bank\n- Buy groceries\n- Send the report
+default	no	Shopping list: milk, eggs, brown bread, and coffee.	Shopping list:\n- Milk\n- Eggs\n- Brown bread\n- Coffee
+default	no	Grocery list, apples, rice, oil	Grocery list:\n- Apples\n- Rice\n- Oil
+# ---- ordinary sentences stay as they are
+default	no	I need three things: time and money.	I need three things: time and money.
+default	no	Check the shopping list. If it rains, stay home, and call me.	Check the shopping list. If it rains, stay home, and call me.
+default	no	She did the following: she left, because it was late, and went home.	She did the following: she left, because it was late, and went home.
+default	no	The first time was good, second time was bad.	The first time was good, second time was bad.
+default	no	First, thank you for coming. Then we ate.	First, thank you for coming. Then we ate.
+default	no	I came, I saw, I left.	I came, I saw, I left.
+default	no	At this point one of us has to go.	At this point one of us has to go.
+default	no	So, I think we should go.	So, I think we should go.
+default	no	Hi Priya, can you send the file?	Hi Priya, can you send the file?
+default	no	See you soon. Thanks.	See you soon. Thanks.
+# ---- email layout
+default	yes	Hi Priya, thanks for the update. I will check it today. Best regards, Sam.	Hi Priya,\n\nThanks for the update. I will check it today.\n\nBest regards,\nSam
+formal	yes	Dear Mr. Rao, the report is attached. Kind regards, Anna Lee	Dear Mr. Rao,\n\nThe report is attached.\n\nKind regards,\nAnna Lee
+default	yes	hello team, the meeting moved to Monday. thanks	Hello team,\n\nThe meeting moved to Monday.\n\nThanks
+default	yes	The file is attached. Please have a look.	The file is attached. Please have a look.
+default	yes	Hi Priya.	Hi Priya.
+default	yes	Thanks for the update.	Thanks for the update.
+default	yes	I wanted to say thanks.	I wanted to say thanks.
+default	no	Hi Priya, thanks for the update. Best regards, Sam.	Hi Priya,\n\nThanks for the update.\n\nBest regards,\nSam

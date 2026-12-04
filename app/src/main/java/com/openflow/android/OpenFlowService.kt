@@ -639,7 +639,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val dict = prefs.dictionary()
         val vocab = prefs.vocabulary()
         // Cleanup uses only what was said and the settings, nothing from the box.
-        val result = Cleanup.process(text, dict, prefs.snippets(), style, prefs.spoken, vocab, prefs.pressEnter)
+        val result = Cleanup.process(text, dict, prefs.snippets(), style, prefs.spoken, vocab, prefs.pressEnter,
+            email = Styles.categoryOf(pkg) == AppCategory.EMAIL)
         val cleaned = result.text
         val submit = result.submit
         val protectedWords = Cleanup.protectedWords(dict, emptyMap(), vocab)

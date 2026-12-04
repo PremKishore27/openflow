@@ -129,7 +129,8 @@ object Cleanup {
         snippets: Map<String, String> = emptyMap(),
         style: String = "default",
         spoken: Boolean = true,
-        vocabulary: List<String> = emptyList()
+        vocabulary: List<String> = emptyList(),
+        email: Boolean = false
     ): String {
         var t = Formatting.removeArtefacts(text)
         if (spoken) {
@@ -142,12 +143,14 @@ object Cleanup {
         t = removeRestarts(t)
         t = removeFillers(t)
         t = removeStutters(t)
-        t = Formatting.numberedLists(t)
+        val numbered = Formatting.numberedLists(t)
+        t = if (numbered != t) numbered else Layout.announcedLists(t)
         val protectedWords = protectedWords(dictionary, snippets, vocabulary)
         t = tidy(t, protectedWords)
         t = Formatting.applyVocabulary(t, vocabulary)
         t = replacePhrases(t, dictionary)
         t = replacePhrases(t, snippets)
+        t = Layout.email(t, email)
         return applyStyle(t, style)
     }
 
@@ -171,9 +174,10 @@ object Cleanup {
         style: String = "default",
         spoken: Boolean = true,
         vocabulary: List<String> = emptyList(),
-        pressEnter: Boolean = false
+        pressEnter: Boolean = false,
+        email: Boolean = false
     ): Cleaned {
         val (body, submit) = if (pressEnter) Formatting.splitPressEnter(text) else text to false
-        return Cleaned(clean(body, dictionary, snippets, style, spoken, vocabulary), submit)
+        return Cleaned(clean(body, dictionary, snippets, style, spoken, vocabulary, email), submit)
     }
 }

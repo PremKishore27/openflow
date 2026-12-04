@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 class PhoneTestResultsTest {
     @Test fun mixedWordAndDigitMarkersMakeAList() =
         assertEquals(
-            "Here is my plan for tomorrow.\n1. Call the bank\n2. Buy groceries\n3. Send a report\n" +
+            "Here is my plan for tomorrow:\n1. Call the bank\n2. Buy groceries\n3. Send a report\n" +
                 "After that I have 2 meetings and 1 phone call",
             Cleanup.clean("Here is my plan for tomorrow. One, call the bank. 2, buy groceries 3, send a report " +
                 "After that I have 2 meetings and 1 phone call")
@@ -19,12 +19,12 @@ class PhoneTestResultsTest {
 
     @Test fun firstSecondMakesAList() =
         assertEquals(
-            "Thanks for the update.\n1. I will check the budget\n2. I will confirm the date.\nBest regards.",
+            "Thanks for the update.\n1. I will check the budget\n2. I will confirm the date\nBest regards.",
             Cleanup.clean("Thanks for the update. First I will check the budget, second I will confirm the date.\nBest regards.")
         )
 
     @Test fun firstOfAllWithCommasMakesAList() =
-        assertEquals("1. Book the room\n2. Bring the slides\n3. Order food.",
+        assertEquals("1. Book the room\n2. Bring the slides\n3. Order food",
             Cleanup.clean("First of all, book the room. Second, bring the slides. Third, order food."))
 
     @Test fun aParagraphBreakEndsTheList() =

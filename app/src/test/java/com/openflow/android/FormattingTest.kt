@@ -18,11 +18,13 @@ class FormattingTest {
         assertEquals("Shopping list:\n1. Apples\n2. Bananas", Cleanup.clean("shopping list: 1. apples 2. bananas"))
 
     @Test fun recognizerPunctuationBetweenItemsIsDropped() =
-        assertEquals("1. Apples\n2. Bananas\n3. Oranges.\nSee you soon.",
+        assertEquals("1. Apples\n2. Bananas\n3. Oranges\nSee you soon.",
             Cleanup.clean("1. Apples, 2. Bananas, 3. Oranges. See you soon."))
 
-    @Test fun listKeepsTheFinalPeriod() =
-        assertEquals("1. Apples\n2. Bananas.", Cleanup.clean("1. apples, 2. bananas."))
+    @Test fun noListItemEndsInAFullStop() {
+        assertEquals("1. Apples\n2. Bananas", Cleanup.clean("1. apples, 2. bananas."))
+        assertEquals("1. Wait?\n2. Go!", Cleanup.clean("1. wait? 2. go!"))
+    }
 
     @Test fun listMarkersMidSentenceAreNotAList() {
         assertEquals("We're number one in sales and number two in support.",
@@ -33,7 +35,7 @@ class FormattingTest {
     }
 
     @Test fun listAfterASentenceIsStillAList() =
-        assertEquals("I need three things.\n1. Milk\n2. Eggs\n3. Bread",
+        assertEquals("I need three things:\n1. Milk\n2. Eggs\n3. Bread",
             Cleanup.clean("I need three things. Number one milk, number two eggs, number three bread"))
 
     @Test fun oneAsAWordBeforePeriodIsPunctuation() =
