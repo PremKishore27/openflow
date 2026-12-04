@@ -4,10 +4,8 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,16 +19,13 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 
 /**
- * OpenFlow as ONE floating icon, in the style of Wispr Flow.
+ * OpenFlow as ONE floating bubble (the OpenFlow disc), in one small overlay window above the keyboard.
  *
- * The icon is the OpenFlow logo itself. Tap it: it starts listening and grows into a small bar  [ ✕ | waveform | ✓ ].
- * Tap ✓ and your words are typed into the focused text field, then the pill shrinks back to the icon.
- * Everything lives in a single small window above the keyboard.
+ * Tap it: it listens hands-free and grows into  [ cancel | waveform 0:07 | done ]; tap done to type.
+ * Press and hold it: it listens while you hold; let go to type. Drag it to move it, or drop it on the bottom
+ * edge of the screen to hide it for an hour. The views live in [BubbleView]; touch rules in [BubbleGesture].
  */
 class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private enum class State { IDLE, LISTENING, WORKING }
@@ -40,17 +35,21 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private lateinit var wm: WindowManager
     private val main = Handler(Looper.getMainLooper())
 
-    private lateinit var root: LinearLayout
-    private lateinit var bubble: TextView
-    private lateinit var cancel: TextView
-    private lateinit var done: TextView
-    private lateinit var center: FrameLayout
-    private lateinit var logo: LogoView
-    private lateinit var pill: LinearLayout
-    private lateinit var wave: WaveformView
+    private lateinit var ui: BubbleView
+    private val root get() = ui.root
+    private val wave get() = ui.wave
     private lateinit var params: WindowManager.LayoutParams
     private var shown = false
     private var dragging = false
+    /** This dictation was started by pressing and holding: letting go types it. */
+    private var holdTalk = false
+    private val clockTick = object : Runnable {
+        override fun run() {
+            if (state != State.LISTENING) return
+            ui.setElapsed(System.currentTimeMillis() - listenStartMs)
+            main.postDelayed(this, 250)
+        }
+    }
     private var anchorCx = 0f     // where the icon's centre is, in screen pixels
     private var anchorBy = 0f     // where the bottom of the icon is, in screen pixels
 
@@ -82,7 +81,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private val clearBubble = Runnable { setBubble("") }
     private val expireUndo = Runnable { undoText = null; setBubble("") }
 
-    private val ICON = 48
+    private val ICON = BubbleView.ICON
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -131,76 +130,24 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (!::root.isInitialized) return
+        if (!::ui.isInitialized) return
         main.removeCallbacks(refreshRunnable)
         main.postDelayed(refreshRunnable, 80)
     }
 
     // ---------- overlay UI (one window, one icon) ----------
-    private fun capsule(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), 0x33FFFFFF)
-    }
-
-    private fun chip(label: String, bg: Int, onTap: () -> Unit): TextView = TextView(this).apply {
-        text = label
-        textSize = 17f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(bg) }
-        layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
-        visibility = View.GONE
-        isSoundEffectsEnabled = false
-        setOnClickListener { onTap() }
-    }
-
     private fun buildOverlay() {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        bubble = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            maxLines = 3
-            maxWidth = dp(260)
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = capsule(0xF21C1C1E.toInt(), 14)
-            visibility = View.GONE
-            isSoundEffectsEnabled = false
-            setOnClickListener {
-                when {
-                    copyText != null -> copyOffered()
-                    undoText != null -> undo()
-                }
+        ui = BubbleView(this)
+        ui.note.setOnClickListener {
+            when {
+                copyText != null -> copyOffered()
+                undoText != null -> undo()
             }
         }
-        root.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(8) })
-
-        cancel = chip("✕", 0xFF3A3A3C.toInt()) { abort() }
-        done = chip("✓", 0xFF30D158.toInt()) { finish() }
-        logo = LogoView(this)
-        wave = WaveformView(this).apply { visibility = View.GONE }
-        center = FrameLayout(this).apply {
-            contentDescription = "OpenFlow: tap to dictate"
-            isSoundEffectsEnabled = false
-            addView(logo, FrameLayout.LayoutParams(-1, -1))
-            addView(wave, FrameLayout.LayoutParams(-1, dp(26), Gravity.CENTER))
-            layoutParams = LinearLayout.LayoutParams(dp(ICON), dp(ICON))
-            setOnClickListener { onTapIcon() }   // also what TalkBack triggers
-            attachDragAndTap(this)
-        }
-
-        pill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        pill.addView(cancel)
-        pill.addView(center)
-        pill.addView(done)
-        root.addView(pill, LinearLayout.LayoutParams(-2, -2))
+        ui.cancel.setOnClickListener { haptic(false); abort() }
+        ui.done.setOnClickListener { finish() }
+        ui.center.setOnClickListener { onTapIcon() }   // also what TalkBack triggers
+        attachGestures(ui.center)
 
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -214,9 +161,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             x = dp(12)
             y = dp(96)
         }
-        // When the icon grows into the bar (or the bubble appears), keep the icon where it was.
+        // When the icon grows into the bar (or a note appears), keep the icon's centre where it was,
+        // also while dragging (the hide hint appears above it then).
         root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or2, _ ->
-            if (!dragging && shown && (r - l) != (or2 - ol)) { placeWindow(anchorCx, anchorBy); relayout() }
+            if (shown && (r - l) != (or2 - ol)) { placeWindow(anchorCx, anchorBy); relayout() }
         }
         applyState()
     }
@@ -286,69 +234,119 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         anchorBy = (dm.heightPixels - params.y).toFloat()
     }
 
-    /** One finger: a tap starts or finishes dictation; dragging moves the icon anywhere on screen. */
-    private fun attachDragAndTap(v: View) {
-        val slop = ViewConfiguration.get(this).scaledTouchSlop
-        var downX = 0f
-        var downY = 0f
+    /**
+     * One finger on the disc: tap = hands-free; press and hold = talk until you let go; drag = move;
+     * drop on the bottom edge = hide for an hour. The decisions are in [BubbleGesture] (unit tested).
+     */
+    private fun attachGestures(v: View) {
+        val gesture = BubbleGesture(HOLD_MS, ViewConfiguration.get(this).scaledTouchSlop.toFloat(), Float.MAX_VALUE)
         var startCx = 0f
         var startBy = 0f
+        var downX = 0f
+        var downY = 0f
+        val holdCheck = Runnable { onGesture(gesture.tick(android.os.SystemClock.uptimeMillis())) }
         v.setOnTouchListener { view, e ->
+            val t = android.os.SystemClock.uptimeMillis()
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    gesture.hideZoneTop = realMetrics().heightPixels - dp(HIDE_ZONE_DP).toFloat()
                     downX = e.rawX; downY = e.rawY
                     startCx = anchorCx; startBy = anchorBy
                     dragging = false
+                    gesture.down(t, e.rawX, e.rawY)
+                    main.postDelayed(holdCheck, HOLD_MS)
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = e.rawX - downX
-                    val dy = e.rawY - downY
-                    if (!dragging && (dx * dx + dy * dy) > slop * slop) {
-                        dragging = true
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    val a = gesture.move(t, e.rawX, e.rawY)
+                    when (a) {
+                        BubbleGesture.Action.DRAG_START -> {
+                            main.removeCallbacks(holdCheck)
+                            dragging = true
+                            view.parent?.requestDisallowInterceptTouchEvent(true)
+                            if (state == State.IDLE) ui.setDrag(if (gesture.overHide) BubbleView.Drag.OVER_HIDE else BubbleView.Drag.MOVING)
+                        }
+                        BubbleGesture.Action.ENTER_HIDE -> if (state == State.IDLE) { ui.setDrag(BubbleView.Drag.OVER_HIDE); haptic(false) }
+                        BubbleGesture.Action.LEAVE_HIDE -> if (state == State.IDLE) ui.setDrag(BubbleView.Drag.MOVING)
+                        else -> onGesture(a)
                     }
                     if (dragging) {
-                        placeWindow(startCx + dx, startBy + dy)
+                        placeWindow(startCx + e.rawX - downX, startBy + e.rawY - downY)
                         relayout()
                     }
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragging) {
-                        dragging = false
-                        val dm = realMetrics()
-                        prefs.saveOverlayPos(imeTop() != null, anchorCx / dm.widthPixels, anchorBy / dm.heightPixels)
-                    } else {
-                        view.performClick()   // runs onTapIcon()
+                    main.removeCallbacks(holdCheck)
+                    when (val a = gesture.up(t, e.rawX, e.rawY)) {
+                        BubbleGesture.Action.TAP -> view.performClick()   // runs onTapIcon()
+                        BubbleGesture.Action.HIDE -> if (state == State.IDLE) hideForAnHour() else endDrag()
+                        BubbleGesture.Action.DRAG_END -> endDrag()
+                        else -> onGesture(a)
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> dragging = false
+                MotionEvent.ACTION_CANCEL -> {
+                    main.removeCallbacks(holdCheck)
+                    val a = gesture.cancel()
+                    if (a == BubbleGesture.Action.DRAG_END) endDrag() else onGesture(a)
+                }
             }
             true
         }
     }
 
-    private fun setBubble(text: String, autoClearMs: Long = 0) {
+    private fun onGesture(a: BubbleGesture.Action) {
+        when (a) {
+            BubbleGesture.Action.HOLD_START -> if (state == State.IDLE) {
+                begin()
+                holdTalk = state == State.LISTENING
+                if (holdTalk) setBubble("Listening. Let go to type it")
+            }
+            BubbleGesture.Action.HOLD_END -> if (state == State.LISTENING) finish()
+            else -> {}
+        }
+    }
+
+    private fun endDrag() {
+        dragging = false
+        ui.setDrag(BubbleView.Drag.NONE)
+        val dm = realMetrics()
+        prefs.saveOverlayPos(imeTop() != null, anchorCx / dm.widthPixels, anchorBy / dm.heightPixels)
+    }
+
+    /** Dropped on the bottom edge: gone for an hour (Home in the app can bring it back). Its spot is not saved. */
+    private fun hideForAnHour() {
+        dragging = false
+        ui.setDrag(BubbleView.Drag.NONE)
+        haptic(true)
+        prefs.bubbleHiddenUntil = Bubble.hideUntil(System.currentTimeMillis())
+        main.removeCallbacks(hideRunnable)
+        hide()
+    }
+
+    /** A short tick under the finger; [confirm] for "done" moments. Follows the phone's touch-feedback setting. */
+    private fun haptic(confirm: Boolean) {
+        if (!::ui.isInitialized) return
+        val c = if (confirm && Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM
+        else android.view.HapticFeedbackConstants.KEYBOARD_TAP
+        ui.center.performHapticFeedback(c)
+    }
+
+    /** The note above the bubble. [icon] marks a tappable offer (undo, copy). */
+    private fun setBubble(text: String, autoClearMs: Long = 0, icon: Glyph.Kind? = null) {
         main.removeCallbacks(clearBubble)
-        bubble.text = text
-        bubble.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        ui.setMessage(text, icon)
         if (autoClearMs > 0) main.postDelayed(clearBubble, autoClearMs)
         relayout()
     }
 
-    /** Idle: just the OpenFlow logo. Listening: it grows into  [ ✕ | waveform | ✓ ]. */
+    /** Idle: the disc. Listening: [ cancel | waveform 0:07 | done ]. Working: [ cancel | disc with arc | space ]. */
     private fun applyState() {
-        val listening = state == State.LISTENING
-        // ✕ also while working (transcribing, polishing): cancelling then drops the late result.
-        cancel.visibility = if (listening || state == State.WORKING) View.VISIBLE else View.GONE
-        done.visibility = if (listening) View.VISIBLE else View.GONE
-        logo.visibility = if (listening) View.GONE else View.VISIBLE
-        logo.alpha = if (state == State.WORKING) 0.55f else 1f
-        wave.visibility = if (listening) View.VISIBLE else View.GONE
-        pill.background = if (listening) capsule(0xF2151517.toInt(), 28) else null
-        val pad = if (listening) dp(4) else 0
-        pill.setPadding(pad, pad, pad, pad)
-        (center.layoutParams as LinearLayout.LayoutParams).width = if (listening) dp(112) else dp(ICON)
-        center.requestLayout()
+        ui.setMode(when (state) {
+            State.IDLE -> BubbleView.Mode.IDLE
+            State.LISTENING -> BubbleView.Mode.LISTENING
+            State.WORKING -> BubbleView.Mode.WORKING
+        })
+        main.removeCallbacks(clockTick)
+        if (state == State.LISTENING) main.post(clockTick)
         relayout()
     }
 
@@ -432,13 +430,16 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         else Dictation(this, this)
         listenStartMs = System.currentTimeMillis()
         spokenSeconds = 0.0
+        holdTalk = false
         setBubble(note ?: if (editing) "Say how to change the selected text" else "Listening…")
         applyState()
+        haptic(false)
         engine?.start()
     }
 
     private fun finish() {
         if (state != State.LISTENING) return
+        haptic(true)
         spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0
         state = State.WORKING
         wave.clear()
@@ -452,7 +453,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         generation++
         engine?.cancel()
         engine = null
-        if (::wave.isInitialized) idle()
+        if (::ui.isInitialized) idle()
     }
 
     private fun fieldRef(n: AccessibilityNodeInfo) =
@@ -492,7 +493,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         holdUntil = android.os.SystemClock.uptimeMillis() + COPY_OFFER_MS
         main.removeCallbacks(expireCopy)
         main.postDelayed(expireCopy, COPY_OFFER_MS)
-        idle(r.message)
+        idle(r.message, icon = Glyph.Kind.COPY)
         if (!shown) show()
     }
 
@@ -510,11 +511,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.postDelayed({ refresh() }, 1600)
     }
 
-    private fun idle(message: String = "", clearMs: Long = 0) {
+    private fun idle(message: String = "", clearMs: Long = 0, icon: Glyph.Kind? = null) {
         state = State.IDLE
+        holdTalk = false
         wave.clear()
         applyState()
-        setBubble(message, clearMs)
+        setBubble(message, clearMs, icon)
     }
 
     // ---------- Dictation.Callback ----------
@@ -670,7 +672,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         undoText = text
         main.removeCallbacks(expireUndo)
         main.postDelayed(expireUndo, 6000)
-        idle(if (message != null) "$message · ↶ Tap to undo" else "↶ Tap to undo")
+        idle(if (message != null) "$message · Tap to undo" else "Typed. Tap to undo", icon = Glyph.Kind.UNDO)
     }
 
     /** Stats (counts only) always; the text itself only when history is on. Stored on this phone only. */
@@ -713,5 +715,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         }
         undoText = null
         main.removeCallbacks(expireUndo)
+    }
+
+    companion object {
+        /** Press this long without moving to talk while holding. */
+        const val HOLD_MS = 350L
+        /** Dropping the bubble with the finger in this strip at the bottom of the screen hides it for an hour. */
+        const val HIDE_ZONE_DP = 112
     }
 }

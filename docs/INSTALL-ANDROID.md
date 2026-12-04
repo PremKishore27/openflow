@@ -77,18 +77,22 @@ Notes:
 ## 6. Try it
 
 1. Open **Notes** or any app with a text box.
-2. Tap the text box. The keyboard opens and a small round **OpenFlow icon** (a dark circle with white sound bars) appears just above it, on the right.
-3. **Tap the OpenFlow icon.** One tap and it starts listening. The icon itself grows into a small bar with **✕**, a live waveform and **✓**.
+2. Tap the text box. The keyboard opens and the round **OpenFlow bubble** (a dark disc with white sound bars) appears just above it, on the right.
+3. **Tap the bubble.** It starts listening and grows into a small bar: a grey **cancel** button, a live waveform with a timer, and a yellow **done** button.
 4. Speak. Your words show above the bar as you talk. Say "comma", "full stop" or "new line" to add punctuation.
-5. Tap the green **✓**. Your cleaned-up words are typed where your cursor is, and the bar shrinks back to the icon.
+5. Tap the yellow **done** button. A yellow ring runs round the disc while your words are written, then they are typed where your cursor is.
+
+Or **press and hold** the bubble, talk while you hold it, and let go to type. A short buzz tells you it is listening.
 
 | To do this | Do this |
 |---|---|
-| Cancel without typing anything | Tap **✕** |
-| Move the icon | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
-| Put the icon back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
-| Undo what was just typed | Tap **↶ Tap to undo** above the icon (shown for 6 seconds) |
-| Rewrite selected text | Select text, tap the icon, say "make this more formal" (needs an API key) |
+| Cancel without typing anything | Tap the grey **cancel** button (also while the yellow ring runs) |
+| Move the bubble | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
+| Hide the bubble for an hour | Drag it to the bottom edge of the screen and let go when the note turns yellow. Bring it back from Home: **Show it again** |
+| Put the bubble back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
+| Undo what was just typed | Tap **Typed. Tap to undo** above the bubble (shown for 6 seconds) |
+| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs Cloud AI with your own key) |
+| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it. History stays on your phone; switch **Keep history** off to keep nothing |
 
 ## Updating OpenFlow
 
@@ -115,7 +119,7 @@ Your phone's own speech recognizer beeps when it starts and stops listening. In 
 | A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under Settings → **Grey hint text to ignore**. |
 | Dictation is slow | Choose Whisper Base under Settings → Speech. |
 | Nothing gets typed | Open OpenFlow and check Home says **Ready**. Some apps with custom text boxes ignore the insert. |
-| The icon is in the way | Hide the keyboard and show it again so the icon moves above it. |
+| The bubble is in the way | Drag it somewhere else, or drag it to the bottom edge to hide it for an hour. |
 | OpenFlow is greyed out or says "Restricted setting" | Do step 3: App info → ⋮ → Allow restricted settings. Then redo step 4. |
 | Updating to a new version | Download the new APK and tap Install. Your settings are kept. |
 
