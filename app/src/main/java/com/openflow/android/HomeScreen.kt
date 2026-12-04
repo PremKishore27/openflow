@@ -139,9 +139,11 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
         }
         val spec = Models.byId(prefs.localModel)
         speechLine.text = when {
-            prefs.useLocal && Models.isReady(a, spec) && !LocalSpeech.loadCrashed(a, spec) -> "Speech: ${spec.title}, on this phone"
+            prefs.useLocal && Models.isReady(a, spec) && !LocalSpeech.loadCrashed(a, spec) ->
+                "Speech: ${spec.title}, on this phone" +
+                    if (prefs.cloudTranscriptionReady()) ", recordings also sent to Groq" else ""
             prefs.onlineSpeech -> "Speech: Google's online recognizer (your voice goes to Google)"
-            else -> "Speech: your phone's own offline recognizer"
+            else -> "Speech: your phone's recognizer, asked to stay offline"
         }
     }
 

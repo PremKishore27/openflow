@@ -97,12 +97,12 @@ Real phone screenshots of the Android overlay are on the way. If you have one to
 | 🏠 | **Home (Android)** | Past dictations (kept on your phone, can be switched off), words dictated, speaking speed, time saved and day streak. |
 | ✨ | **Optional cloud AI** | Off by default. Bring your own free-tier [Groq](https://console.groq.com) key (polish, voice edits, cloud transcription; Groq's limits apply) or an Anthropic key (polish and voice edits). |
 | 🔕 | **Silent mode (Android)** | One switch mutes the phone recognizer's start and stop beeps, then restores your volume. |
-| 🔄 | **Update check** | *About → Check for updates* asks GitHub for the newest release. |
+| 🔄 | **Update check** | *Check for updates* (under *About*) asks GitHub for the newest release. |
 | 🍎 | **iPhone keyboard and setup guide** | A guided setup like Wispr Flow's, plus a big mic key. Uses Apple's recognizer for now. |
 
 ## Privacy (fr, we don't want your data)
 
-- 🎙️ **With a model downloaded and cloud AI off, your voice never leaves your Android phone.** Without a model, Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
+- 🎙️ **With a model downloaded and in use, and cloud AI off, your voice never leaves your Android phone.** Without a model (or if it fails to load), Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
 - ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
 - 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
 - 🗂️ **History** of your own dictations is kept on the phone (newest 200). You can switch it off and clear it.

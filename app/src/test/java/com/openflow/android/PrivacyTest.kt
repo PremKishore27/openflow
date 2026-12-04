@@ -14,7 +14,7 @@ class PrivacyTest {
     @Test fun defaultsWithNoModelSendVoiceToGoogle() {
         // Fresh install: no model downloaded, Google's online recognizer allowed (the default).
         assertEquals(
-            "Your voice goes to Google's speech recognizer until you download a speech model. No text goes to an AI service.",
+            "Your voice goes to Google's speech recognizer while no speech model is in use. No text goes to an AI service.",
             Privacy.summary(s())
         )
         assertFalse(Privacy.nothingLeaves(s()))
@@ -27,7 +27,7 @@ class PrivacyTest {
     }
 
     @Test fun offlineRecognizerOnly() {
-        assertEquals("Your voice is turned into text by your phone's own offline recognizer. No text goes to an AI service.",
+        assertEquals("Your voice goes to your phone's own recognizer, asked to stay offline (some phones may still use the internet). No text goes to an AI service.",
             Privacy.summary(s(online = false)))
     }
 

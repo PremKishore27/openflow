@@ -74,11 +74,13 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         // Steps 2 and 3 have no state Android can tell us; they count as done once the overlay is on.
         val done = listOf(mic, service, service, service)
         val current = done.indexOfFirst { !it }
+        // The side-by-side preview build is listed under its own name in Android's settings.
+        val name = a.applicationInfo.loadLabel(a.packageManager).toString()
         val items = listOf(
             Triple("Allow the microphone", "So OpenFlow can hear you.", { a.askMic() }),
-            Triple("Open Accessibility", "Find OpenFlow. Android may say it's a restricted setting. That's expected: come back for step 3.", { a.openAccessibility() }),
+            Triple("Open Accessibility", "Find $name.Android may say it's a restricted setting. That's expected: come back for step 3.", { a.openAccessibility() }),
             Triple("Allow restricted settings", "In App info, tap the three dots in the top corner, then Allow restricted settings.", { a.openAppInfo() }),
-            Triple("Turn on OpenFlow", "Back in Accessibility, open OpenFlow and switch it on.", { a.openAccessibility() })
+            Triple("Turn on OpenFlow", "Back in Accessibility, open $name and switch it on.", { a.openAccessibility() })
         )
         items.forEachIndexed { i, (title, sub, action) ->
             if (i > 0) kit.divider(steps, 62)
