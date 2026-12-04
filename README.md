@@ -15,10 +15,10 @@
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-0B0B0F?logo=apple&logoColor=white">
 </p>
 
-Welcome in 👋 OpenFlow turns your voice into clean text in **any app**, and your messy "um so like, meet at 3, no wait, 4" into *"Meet at 4."*
+Welcome in 👋 OpenFlow turns your voice into clean text in **any app**, and your messy "um, meet at 3, no wait, 4" into *"Meet at 4."*
 
-- 🎙️ **One tap.** A tiny floating bubble sits above your keyboard. Tap it, talk, tap ✓. Or hold it, talk, let go. Your words land where your cursor is.
-- 🧠 **Speech models on your phone.** Download a free model once. After that, dictation works offline and, unless you switch on a cloud option, your voice never leaves the device.
+- 🎙️ **One tap (Android).** A tiny floating bubble sits above your keyboard. Tap it, talk, tap ✓. Or hold it, talk, let go. Your words land where your cursor is. On iPhone and iPad you use the OpenFlow keyboard.
+- 🧠 **Speech models on your Android phone.** Download a free model once. After that, dictation works offline and, unless you switch on a cloud option, your voice never leaves the device.
 - 🔒 **Yours.** No account, no ads, no tracking, no subscription. Open source (MIT).
 
 ### ⬇️ Get it
@@ -72,6 +72,23 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 
 ## Screenshots
 
+**Android, new in 0.14** (drawn by the app's own code on a computer with made-up sample data, not phone screenshots):
+
+<table>
+<tr>
+<td width="33%"><img src="docs/assets/android-home.png" alt="Home tab: ready status on a yellow band, usage numbers, a try-it box and recent dictations"></td>
+<td width="33%"><img src="docs/assets/android-words.png" alt="Words tab: dictionary and snippets"></td>
+<td width="33%"><img src="docs/assets/android-settings.png" alt="Settings tab in dark mode: what leaves the phone, and the choice of speech model"></td>
+</tr>
+<tr>
+<td><img src="docs/assets/android-bubble-idle.png" alt="The floating bubble: a dark disc with five white sound bars"></td>
+<td><img src="docs/assets/android-bubble-listening.png" alt="Listening: live text, cancel button, waveform, timer and yellow done button"></td>
+<td><img src="docs/assets/android-bubble-undo.png" alt="After typing: a note offering to undo"></td>
+</tr>
+</table>
+
+Real phone screenshots are on the way. If you have one to share, an [issue or PR](CONTRIBUTING.md) is welcome.
+
 **iPhone setup guide** (previews drawn by the app's own code on a Mac, not phone screenshots):
 
 <table>
@@ -82,17 +99,15 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 </tr>
 </table>
 
-Real phone screenshots of the Android overlay are on the way. If you have one to share, an [issue or PR](CONTRIBUTING.md) is welcome.
-
 ## What it does
 
 | | Feature | Details |
 |---|---|---|
 | 🎙️ | **Floating bubble (Android)** | Tap to talk hands-free, or hold to talk. Live text, a timer, cancel and done. |
 | 🧠 | **On-device speech (Android)** | English Whisper Small or Base, or NVIDIA's Parakeet TDT 0.6B (661 MB, wants about 6 GB of memory). Free and offline. Text appears while you pause; up to 28 seconds is heard once more in one go at the end. Falls back to the phone's recognizer until you download one. |
-| 🧹 | **Clean text** | Adds punctuation, removes fillers and stutters, follows "no wait" and "at 4, actually 3" corrections and "scratch that", makes numbered lists. Say "comma", "new line", "bullet point"; optionally "press enter". |
+| 🧹 | **Clean text** | Both apps tidy punctuation and capitals, remove fillers and stutters, follow "no wait" and "scratch that", and take "comma" or "new line". Android also follows "at 4, actually 3", makes numbered lists when you say "one, … two, …" or "first, … second, …", takes "bullet point", and can "press enter". |
 | 🔤 | **Smart capitals and spacing** (Android and iPhone) | Reads the text before your cursor so a continuation starts in lower case with the right spacing. |
-| 📖 | **Your words and snippets** | Always spell a name your way. Say "my email" to insert your address. |
+| 📖 | **Your words** | A dictionary on both apps fixes how names are written. Android also has snippets: say "my email" to insert your address. |
 | 🎭 | **Writing styles (Android)** | Formal, casual or very casual for personal messages, work messages, email and everything else, with per-app overrides. |
 | 🏠 | **Home (Android)** | Past dictations (kept on your phone, can be switched off), words dictated, speaking speed, time saved and day streak. |
 | ✨ | **Optional cloud AI** | Off by default. Bring your own free-tier [Groq](https://console.groq.com) key (polish, voice edits, cloud transcription; Groq's limits apply) or an Anthropic key (polish and voice edits). |
@@ -132,6 +147,7 @@ Anything else: [open an issue](https://github.com/PremKishore27/openflow-android
 - **English only** for now. On-device models need a 64-bit Android phone and a one-time 160–661 MB download.
 - On-device text appears a piece at a time, at your pauses, and is typed after you tap ✓.
 - **iPhone:** no Whisper yet (it uses Apple's recognizer), you need a computer to sideload, and iOS won't let a keyboard use the mic, so the app opens to record and you swipe back.
+- Smart formatting is basic. Lists form only from the spoken patterns above, and the speech model can mishear words.
 - Some apps with custom text boxes (games, canvas editors) ignore text typed by accessibility tools.
 - Still new: it has been tried on few phones. If something breaks, tell me.
 
@@ -163,7 +179,7 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 | File | Role |
 |---|---|
 | `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble: tap, hold, drag; writes text into the focused field |
-| `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
+| `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `TranscriptQueue.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
 | `Cleanup.kt` · `Formatting.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, styles and capitals/spacing (an older version is ported to Swift for iPhone) |
 | `Llm.kt` · `CloudAi.kt` · `Privacy.kt` | Optional Groq or Anthropic features, and the sentence saying what leaves the phone |
 | `History.kt` · `Stats.kt` · `Updates.kt` | On-phone history and numbers; update check against GitHub releases |
@@ -180,6 +196,10 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 - [x] iPhone app and keyboard with guided setup
 - [x] Update checks, permanent signing key
 - [x] Minimal monochrome icon
+- [x] New Android design, hold to talk, history, writing styles (0.14)
+- [x] Parakeet speech model and optional Groq features on Android (0.14)
+- [ ] Better smart formatting
+- [ ] Bring the 0.14 features to iPhone
 - [ ] Whisper on iPhone
 - [ ] More languages
 - [ ] Real Android screenshots in this README

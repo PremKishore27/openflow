@@ -2,6 +2,7 @@ package com.openflow.android
 
 import android.Manifest
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -77,8 +78,9 @@ object Renders {
         val app = RuntimeEnvironment.getApplication()
         if (done) shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
         else shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        // Asked from the app, so it also matches the preview build's package name.
         Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            if (done) "com.openflow.android/com.openflow.android.OpenFlowService" else "")
+            if (done) ComponentName(app, OpenFlowService::class.java).flattenToString() else "")
     }
 
     fun phoneMemory(bytes: Long) {

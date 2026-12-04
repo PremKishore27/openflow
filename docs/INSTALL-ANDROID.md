@@ -94,7 +94,7 @@ Or **press and hold** the bubble, talk while you hold it, and let go to type. A 
 | Put the bubble back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
 | Undo what was just typed | Tap **Typed. Tap to undo** above the bubble (shown for 6 seconds) |
 | Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs Cloud AI with your own key; the selected text and what you said go to that service) |
-| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it. History stays on your phone; switch **Keep history** off to stop keeping new ones, and tap **Clear** to delete the old ones |
+| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it, or hold it to copy what the speech model heard too (with an on-device model). History stays on your phone; switch **Keep history** off to stop keeping new ones, and tap **Clear** to delete the old ones |
 
 ## Updating OpenFlow
 

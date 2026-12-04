@@ -20,7 +20,7 @@ labels: bug
 
 
 **Speech engine (Android)**
-<!-- Whisper Small, Whisper Base, or the phone's built-in recognizer -->
+<!-- Whisper Small, Whisper Base, Parakeet, or the phone's built-in recognizer -->
 
 > 🔒 Don't paste anything personal (names, messages, API keys).
 

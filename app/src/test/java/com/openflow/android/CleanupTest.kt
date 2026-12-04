@@ -27,6 +27,8 @@ class CleanupTest {
     @Test fun selfCorrection() {
         assertEquals("Meet at 4.", Cleanup.clean("Meet at 3, no wait, 4."))
         assertEquals("Send it to Mike.", Cleanup.clean("Send it to John, no wait, to Mike."))
+        // The example at the top of the README.
+        assertEquals("Meet at 4.", Cleanup.clean("um, meet at 3, no wait, 4."))
     }
 
     @Test fun dictionaryAndSnippets() {

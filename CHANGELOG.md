@@ -2,7 +2,9 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow-android/releases) page.
 
-## 0.14.0 (not released yet, Android only)
+## 0.14.0
+
+A new look and new features on Android. The iPhone and iPad app has the new version number but no other changes.
 
 ### Added
 - **New app design** with Home, Words, Style and Settings tabs and a first-run setup screen, light and dark.
@@ -18,6 +20,10 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 ### Fixed
 - Text from a slow dictation can no longer be typed into a different box or a password box.
 - The microphone stops if a speech model fails while you are talking.
+
+### Known limits
+- Numbered lists need one of the spoken patterns above; other ways of listing stay as one paragraph.
+- The speech model can still mishear words.
 
 ## 0.13.0
 
