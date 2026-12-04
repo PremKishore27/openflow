@@ -38,7 +38,7 @@ class StyleScreen(a: SettingsActivity) : Screen(a) {
     override fun onShow() = renderCards()
 
     override fun onLeave() {
-        prefs.appStylesText = perApp.text.toString()
+        perApp.text.toString().let { if (it != prefs.appStylesText) prefs.appStylesText = it }
     }
 
     private fun renderCards() {

@@ -34,7 +34,8 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         ), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(12) })
         col.addView(kit.text(
             "OpenFlow uses accessibility only to show its bubble and type your words into the box you are in. " +
-                "It skips password boxes and sends nothing anywhere on its own.",
+                "It skips password boxes. Until you download a speech model in Settings, your voice goes to " +
+                "Google's speech recognizer. Nothing goes to an AI service unless you add your own key in Settings.",
             Role.SMALL, p.sub
         ), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(8) })
 

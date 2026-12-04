@@ -5,9 +5,12 @@ package com.openflow.android
  * - Tap (released before [holdMs] without moving): hands-free, as before.
  * - Press and hold ([holdMs] without moving more than [slopPx]): talk while held; release types it.
  *   Once talking, moving the finger does not drag.
- * - Move before the hold time: drag. Dropping with the finger at or below [hideZoneTop] (screen y) hides it.
+ * - Move before the hold time: drag. Dropping with the finger at or below [hideZoneTop] (screen y) hides it, but
+ *   only when the press began above that line and the finger went at least [minHideTravelPx] down, so a
+ *   bubble parked near the bottom is not hidden by a small nudge.
+ * - [down] with canHold = false (the bubble was busy when the finger came down): no talking from this press.
  */
-class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: Float) {
+class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: Float, var minHideTravelPx: Float = 0f) {
     enum class Action { NONE, TAP, HOLD_START, HOLD_END, DRAG_START, DRAG_MOVE, DRAG_END, ENTER_HIDE, LEAVE_HIDE, HIDE }
 
     private enum class Phase { IDLE, PRESSED, HOLDING, DRAGGING }
@@ -16,13 +19,15 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
     private var downT = 0L
     private var downX = 0f
     private var downY = 0f
+    private var canHold = true
 
     /** True while dragging with the finger over the hide zone. */
     var overHide = false; private set
 
-    fun down(t: Long, x: Float, y: Float): Action {
+    fun down(t: Long, x: Float, y: Float, canHold: Boolean = true): Action {
         phase = Phase.PRESSED
         downT = t; downX = x; downY = y
+        this.canHold = canHold
         overHide = false
         return Action.NONE
     }
@@ -34,15 +39,15 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
             when {
                 dx * dx + dy * dy > slopPx * slopPx -> {
                     phase = Phase.DRAGGING
-                    overHide = y >= hideZoneTop
+                    overHide = inHideZone(y)
                     Action.DRAG_START
                 }
-                t - downT >= holdMs -> { phase = Phase.HOLDING; Action.HOLD_START }
+                canHold && t - downT >= holdMs -> { phase = Phase.HOLDING; Action.HOLD_START }
                 else -> Action.NONE
             }
         }
         Phase.DRAGGING -> {
-            val over = y >= hideZoneTop
+            val over = inHideZone(y)
             val changed = over != overHide
             overHide = over
             if (!changed) Action.DRAG_MOVE else if (over) Action.ENTER_HIDE else Action.LEAVE_HIDE
@@ -51,7 +56,7 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
     }
 
     fun tick(t: Long): Action =
-        if (phase == Phase.PRESSED && t - downT >= holdMs) { phase = Phase.HOLDING; Action.HOLD_START } else Action.NONE
+        if (phase == Phase.PRESSED && canHold && t - downT >= holdMs) { phase = Phase.HOLDING; Action.HOLD_START } else Action.NONE
 
     fun up(t: Long, x: Float, y: Float): Action {
         val was = phase
@@ -75,6 +80,8 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
             else -> Action.NONE
         }
     }
+
+    private fun inHideZone(y: Float) = y >= hideZoneTop && downY < hideZoneTop && y - downY >= minHideTravelPx
 
     private fun reset() { phase = Phase.IDLE; overHide = false }
 }

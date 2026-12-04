@@ -14,7 +14,9 @@ import java.util.Locale
 
 /** Settings: speech model, optional cloud AI, typing, bubble, privacy, setup and about. */
 class SettingsScreen(a: SettingsActivity) : Screen(a) {
-    private val top = screenTitle(kit, "Settings", "Everything works on this phone unless you switch it on here.")
+    private val top = screenTitle(kit, "Settings", "What leaves your phone right now:")
+    /** Plain sentence of what is sent where with the current settings (Privacy.summary), kept live by tick(). */
+    private val privacyNow = kit.text("", Role.BODY, p.ink)
     private val modelBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private val aiBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private lateinit var downloadRow: Kit.Row
@@ -32,6 +34,7 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
     private fun build(): View {
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, kit.dp(40)) }
         col.addView(top)
+        col.addView(privacyNow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.dp(24), kit.dp(4), kit.dp(24), 0) })
 
         col.addView(kit.section("Speech"))
         col.addView(modelBox, kit.cardParams())
@@ -114,7 +117,13 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
         this.top.setPadding(kit.dp(24), top + kit.dp(28), kit.dp(24), kit.dp(4))
     }
 
+    private fun refreshPrivacy() {
+        val s = Privacy.summary(Privacy.of(a, prefs))
+        if (privacyNow.text.toString() != s) privacyNow.text = s
+    }
+
     override fun onShow() {
+        refreshPrivacy()
         renderModels()
         renderAi()
         historySwitch.isChecked = prefs.historyEnabled
@@ -126,20 +135,22 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
         val state = modelState()
         if (state != shownModelState) renderModels() else refreshDownloadRow()
         refreshHide()
+        refreshPrivacy()
     }
 
     override fun onLeave() {
-        prefs.placeholdersText = placeholders.text.toString()
-        groqKey?.let { prefs.groqKey = it.text.toString() }
-        anthropicKey?.let { prefs.apiKey = it.text.toString() }
-        anthropicModel?.let { prefs.model = it.text.toString().ifBlank { "claude-haiku-5-5" } }
+        // Write only what changed, so leaving the screen never rewrites settings the user did not touch.
+        placeholders.text.toString().let { if (it != prefs.placeholdersText) prefs.placeholdersText = it }
+        groqKey?.text?.toString()?.let { if (it != prefs.groqKey) prefs.groqKey = it }
+        anthropicKey?.text?.toString()?.let { if (it != prefs.apiKey) prefs.apiKey = it }
+        anthropicModel?.text?.toString()?.ifBlank { "claude-haiku-5-5" }?.let { if (it != prefs.model) prefs.model = it }
     }
 
     private fun refreshHistoryText(r: Kit.Row) {
         r.subtitle.visibility = View.VISIBLE
         r.subtitle.text = if (prefs.historyEnabled)
-            "On. Past dictations are kept only on this phone (newest ${History.MAX}). Switch off to keep nothing."
-        else "Off. Nothing you say is kept. Your numbers on Home still count."
+            "On. Past dictations are kept only on this phone (newest ${History.MAX}). Switch off to stop keeping new ones."
+        else "Off. New dictations are not kept. Earlier ones stay until you clear them. Your numbers on Home still count."
     }
 
     // ---------- speech models ----------
@@ -283,9 +294,11 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
             renderAi()
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(8) })
         inner.addView(kit.text(when (provider) {
-            AiProvider.OFF -> "Nothing leaves your phone. Polishing, voice edits and cloud transcription are off."
-            AiProvider.GROQ -> "Free with your own key from console.groq.com. Your words go to Groq only for the switches you turn on below."
-            AiProvider.ANTHROPIC -> "Uses your own Anthropic key (paid). Your words go to Anthropic only for the switches you turn on below."
+            AiProvider.OFF -> "No text goes to an AI service. Polishing, voice edits and cloud transcription are off."
+            AiProvider.GROQ -> "Free with your own key from console.groq.com. Once a key is in, editing selected text by voice " +
+                "sends that text and what you said to Groq. The switches below send more."
+            AiProvider.ANTHROPIC -> "Uses your own Anthropic key (paid). Once a key is in, editing selected text by voice " +
+                "sends that text and what you said to Anthropic. The switches below send more."
         }, Role.SMALL, p.sub), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(12) })
 
         groqKey = null; anthropicKey = null; anthropicModel = null
@@ -322,7 +335,8 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
             }
             aiBox.addView(r.view)
         }
-        aiBox.addView(kit.text("Edit by voice: select text, tap the bubble and say how to change it, like “make this more formal”.",
+        aiBox.addView(kit.text("Edit by voice: select text, tap the bubble and say how to change it, like “make this more formal”. " +
+                "The selected text and what you said go to ${if (provider == AiProvider.GROQ) "Groq" else "Anthropic"}.",
             Role.SMALL, p.sub).apply { setPadding(kit.dp(16), kit.dp(4), kit.dp(16), kit.dp(16)) })
     }
 
@@ -340,8 +354,10 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
 
     private fun toggleHidden() {
         val now = System.currentTimeMillis()
-        prefs.bubbleHiddenUntil = if (Bubble.hiddenNow(prefs.bubbleHiddenUntil, now)) 0L else Bubble.hideUntil(now)
+        val wasHidden = Bubble.hiddenNow(prefs.bubbleHiddenUntil, now)
+        prefs.bubbleHiddenUntil = if (wasHidden) 0L else Bubble.hideUntil(now)
         refreshHide()
+        if (wasHidden) a.toast(Bubble.BACK_MESSAGE)
     }
 
     private fun confirmClearHistory() {

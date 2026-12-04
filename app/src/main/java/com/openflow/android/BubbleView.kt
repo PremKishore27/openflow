@@ -158,7 +158,9 @@ class BubbleView(private val ctx: Context) {
     private fun applyNote() {
         val (text, icon, hot) = when (drag) {
             Drag.OVER_HIDE -> Triple("Let go to hide for an hour", Glyph.Kind.HIDE, true)
-            Drag.MOVING -> Triple("Drag to the bottom edge to hide", null, false)
+            // No note while moving: it would widen the window, and the window is clamped to the screen, so the
+            // disc could not reach the edges. The yellow note shows only once the finger is over the hide strip.
+            Drag.MOVING -> Triple("", null, false)
             Drag.NONE -> Triple(message, messageIcon, false)
         }
         note.text = text

@@ -58,6 +58,21 @@ class BubbleRenderTest {
         bubble().apply { setDrag(BubbleView.Drag.OVER_HIDE) }.also { shot(it, "8-over-hide") }
     }
 
+    /**
+     * While moving, the window must stay as narrow as the disc: a wider note would stop the disc short of the
+     * screen edges (the window is clamped to the screen) and that clamped spot would be saved.
+     */
+    @Test fun movingShowsNoNoteSoTheWindowStaysDiscWide() {
+        val b = bubble()
+        b.setMessage("Typed. Tap to undo", Glyph.Kind.UNDO)
+        b.setDrag(BubbleView.Drag.MOVING)
+        b.root.measure(View.MeasureSpec.makeMeasureSpec(dp(400), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(dp(400), View.MeasureSpec.AT_MOST))
+        assertEquals(View.GONE, b.note.visibility)
+        assertEquals(dp(BubbleView.ICON), b.root.measuredWidth)
+        b.setDrag(BubbleView.Drag.NONE)
+        assertEquals(View.VISIBLE, b.note.visibility)   // the message comes back after the drag
+    }
+
     /** The window is kept centred on the disc, so the disc must sit in the middle of the bubble in every state. */
     @Test fun discStaysCentred() {
         val b = bubble()

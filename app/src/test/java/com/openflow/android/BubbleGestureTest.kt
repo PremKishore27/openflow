@@ -7,8 +7,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BubbleGestureTest {
-    // 10 px slop, hold after 350 ms, hide zone from y = 1800 down.
-    private fun g() = BubbleGesture(holdMs = 350, slopPx = 10f, hideZoneTop = 1800f)
+    // 10 px slop, hold after 350 ms, hide zone from y = 1800 down, at least 200 px downward travel to hide.
+    private fun g() = BubbleGesture(holdMs = 350, slopPx = 10f, hideZoneTop = 1800f, minHideTravelPx = 200f)
+
+    @Test fun shortDragFromJustAboveTheStripDoesNotHide() {
+        // Default spot without a keyboard sits just above the strip: a small nudge down must not hide it.
+        val g = g()
+        g.down(0, 900f, 1780f)
+        assertEquals(Action.DRAG_START, g.move(50, 900f, 1830f))
+        assertFalse(g.overHide)
+        assertEquals(Action.DRAG_MOVE, g.move(80, 900f, 1900f))
+        assertEquals(Action.DRAG_END, g.up(120, 900f, 1900f))
+    }
+
+    @Test fun dragStartingInsideTheStripDoesNotHide() {
+        val g = g()
+        g.down(0, 900f, 1850f)
+        g.move(50, 600f, 1860f)
+        assertFalse(g.overHide)
+        assertEquals(Action.DRAG_END, g.up(120, 600f, 1860f))
+    }
+
+    @Test fun enteringFromWellAboveArmsHiding() {
+        val g = g()
+        g.down(0, 900f, 1780f)
+        g.move(30, 900f, 1500f)            // up first
+        assertEquals(Action.DRAG_MOVE, g.move(60, 900f, 1810f))   // back in: only 30 px below the start
+        assertFalse(g.overHide)
+        assertEquals(Action.ENTER_HIDE, g.move(90, 900f, 1990f))  // 210 px below the start
+        assertEquals(Action.HIDE, g.up(120, 900f, 1990f))
+    }
+
+    @Test fun pressThatBeganWhileBusyNeverStartsTalking() {
+        // Finger already down while the last dictation was being written: no new recording when it ends.
+        val g = g()
+        g.down(0, 100f, 100f, canHold = false)
+        assertEquals(Action.NONE, g.tick(400))
+        assertEquals(Action.NONE, g.move(500, 101f, 100f))
+        assertEquals(Action.TAP, g.up(900, 101f, 100f))
+    }
 
     @Test fun quickTapIsTap() {
         val g = g()

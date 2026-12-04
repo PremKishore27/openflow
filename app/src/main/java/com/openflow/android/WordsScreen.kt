@@ -44,8 +44,9 @@ class WordsScreen(a: SettingsActivity) : Screen(a) {
     }
 
     override fun onLeave() {
-        prefs.dictionaryText = dictionary.text.toString()
-        prefs.snippetsText = snippets.text.toString()
+        // Write only what changed, so leaving the tab never rewrites lists the user did not touch.
+        dictionary.text.toString().let { if (it != prefs.dictionaryText) prefs.dictionaryText = it }
+        snippets.text.toString().let { if (it != prefs.snippetsText) prefs.snippetsText = it }
     }
 }
 

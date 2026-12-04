@@ -19,6 +19,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
+private const val KEY_TAB = "tab"
+private const val KEY_SETUP_DISMISSED = "setupDismissed"
+
 /**
  * The OpenFlow app: Home (numbers and past dictations), Words (dictionary and snippets), Style (per kind of
  * app) and Settings, with a bottom bar; plus the four setup steps on first run. Built in code with plain
@@ -36,6 +39,8 @@ class SettingsActivity : Activity() {
     private lateinit var screens: List<Screen>
     private var setup: SetupScreen? = null
     private var current = 0
+    /** "Not now" was tapped on setup: don't push it again until OpenFlow is opened afresh. */
+    private var setupDismissed = false
     var insetTop = 0; private set
     var insetBottom = 0; private set
 
@@ -91,26 +96,42 @@ class SettingsActivity : Activity() {
         root.setOnApplyWindowInsetsListener { v, insets ->
             val top: Int
             val bottom: Int
+            val room: KeyboardSpace.Layout
             if (Build.VERSION.SDK_INT >= 30) {
                 val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 top = i.top; bottom = i.bottom
-                v.setPadding(i.left, 0, i.right, 0)
+                room = KeyboardSpace.layout(navBar = i.bottom, ime = insets.getInsets(WindowInsets.Type.ime()).bottom)
+                v.setPadding(i.left, 0, i.right, room.pagePadding)
             } else {
                 @Suppress("DEPRECATION")
                 top = insets.systemWindowInsetTop
                 @Suppress("DEPRECATION")
-                bottom = insets.systemWindowInsetBottom
+                room = KeyboardSpace.fromLegacy(insets.systemWindowInsetBottom, insets.stableInsetBottom)
+                @Suppress("DEPRECATION")
+                bottom = insets.stableInsetBottom
+                v.setPadding(0, 0, 0, room.pagePadding)
             }
             insetTop = top
             insetBottom = bottom
-            nav.setPadding(0, 0, 0, bottom)
+            // With the keyboard open the tabs step aside, so the text box being typed in stays above the keyboard.
+            nav.visibility = if (room.tabsShown) View.VISIBLE else View.GONE
+            line.visibility = nav.visibility
+            nav.setPadding(0, 0, 0, room.tabsPadding)
             screens.forEach { it.applyInsets(top) }
             setup?.applyInsets(top, bottom)
             insets
         }
         setContentView(root)
-        show(0)
-        if (!setupComplete()) showSetup()
+        // Turning the phone or switching dark mode rebuilds this screen: keep the tab, and a setup the user put off.
+        setupDismissed = savedInstanceState?.getBoolean(KEY_SETUP_DISMISSED) ?: false
+        show(savedInstanceState?.getInt(KEY_TAB)?.coerceIn(0, screens.size - 1) ?: 0)
+        if (!setupComplete() && !setupDismissed) showSetup()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TAB, current)
+        outState.putBoolean(KEY_SETUP_DISMISSED, setupDismissed)
     }
 
     override fun onResume() {
@@ -121,7 +142,10 @@ class SettingsActivity : Activity() {
 
     override fun onPause() {
         ui.removeCallbacks(tick)
-        active().onLeave()
+        // Save the tab's text boxes even while setup covers it: setup sends you to system screens, and Android
+        // may close OpenFlow meanwhile.
+        screens[current].onLeave()
+        setup?.onLeave()
         super.onPause()
     }
 
@@ -183,6 +207,7 @@ class SettingsActivity : Activity() {
 
     fun showSetup() {
         if (setup != null) return
+        screens[current].onLeave()   // keep anything typed on the tab that setup now covers
         val s = SetupScreen(this)
         setup = s
         s.applyInsets(insetTop, insetBottom)
@@ -195,6 +220,7 @@ class SettingsActivity : Activity() {
         val s = setup ?: return
         (window.decorView as FrameLayout).removeView(s.view)
         setup = null
+        setupDismissed = true
         show(current)
     }
 

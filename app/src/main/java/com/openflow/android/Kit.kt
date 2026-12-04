@@ -185,7 +185,8 @@ class Kit(val ctx: Context, val p: Palette = Palette.of(ctx)) {
         background = rounded(p.field, 12, p.line)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         minHeight = dp(48)
-        contentDescription = hint
+        // No contentDescription: TalkBack reads the hint when empty and the text when filled; a description
+        // would replace the text.
         when {
             secret -> inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             lines > 1 -> {

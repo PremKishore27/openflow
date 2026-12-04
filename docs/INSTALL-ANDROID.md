@@ -57,8 +57,10 @@ OpenFlow uses the accessibility service only to show its bubble above your keybo
 
 ## 5. Download a speech model (recommended: much better accuracy)
 
-Without this step, OpenFlow uses your phone's built-in speech recognizer. It works, but it is less accurate. An
-on-device model is free, private and works offline.
+Without this step, OpenFlow uses your phone's built-in speech recognizer. It works, but it is less accurate, and
+it usually sends your voice to Google (Settings → Speech → **Allow Google's online recognizer** switches that off;
+then only the phone's offline recognizer is used, if it has one). An on-device model is free, private and works
+offline. The top of the Settings tab always says in one sentence what leaves your phone with your current settings.
 
 1. In the OpenFlow app, open the **Settings** tab. The first card is **Speech**.
 2. Pick **Whisper Small** (best accuracy, 375 MB) or **Whisper Base** (faster, 160 MB). **Parakeet TDT 0.6B**
@@ -88,11 +90,11 @@ Or **press and hold** the bubble, talk while you hold it, and let go to type. A 
 |---|---|
 | Cancel without typing anything | Tap the grey **cancel** button (also while the yellow ring runs) |
 | Move the bubble | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
-| Hide the bubble for an hour | Drag it to the bottom edge of the screen and let go when the note turns yellow. Bring it back from Home: **Show it again** |
+| Hide the bubble for an hour | Drag it down to the bottom edge of the screen and let go when the yellow note **Let go to hide for an hour** shows. Bring it back from Home: **Show it again** |
 | Put the bubble back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
 | Undo what was just typed | Tap **Typed. Tap to undo** above the bubble (shown for 6 seconds) |
-| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs Cloud AI with your own key) |
-| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it. History stays on your phone; switch **Keep history** off to keep nothing |
+| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs Cloud AI with your own key; the selected text and what you said go to that service) |
+| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it. History stays on your phone; switch **Keep history** off to stop keeping new ones, and tap **Clear** to delete the old ones |
 
 ## Updating OpenFlow
 

@@ -41,8 +41,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private lateinit var params: WindowManager.LayoutParams
     private var shown = false
     private var dragging = false
-    /** This dictation was started by pressing and holding: letting go types it. */
-    private var holdTalk = false
+    /** Where the finger has put the disc's centre / bottom during a drag (before any clamping to the window). */
+    private var dropCx = 0f
+    private var dropBy = 0f
     private val clockTick = object : Runnable {
         override fun run() {
             if (state != State.LISTENING) return
@@ -239,7 +240,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
      * drop on the bottom edge = hide for an hour. The decisions are in [BubbleGesture] (unit tested).
      */
     private fun attachGestures(v: View) {
-        val gesture = BubbleGesture(HOLD_MS, ViewConfiguration.get(this).scaledTouchSlop.toFloat(), Float.MAX_VALUE)
+        // Hiding needs the finger to come down into the bottom strip from above it, at least HIDE_TRAVEL_DP down,
+        // so a bubble parked near the bottom (the default spot without a keyboard) is not hidden by a nudge.
+        val gesture = BubbleGesture(HOLD_MS, ViewConfiguration.get(this).scaledTouchSlop.toFloat(), Float.MAX_VALUE,
+            dp(HIDE_TRAVEL_DP).toFloat())
         var startCx = 0f
         var startBy = 0f
         var downX = 0f
@@ -252,8 +256,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                     gesture.hideZoneTop = realMetrics().heightPixels - dp(HIDE_ZONE_DP).toFloat()
                     downX = e.rawX; downY = e.rawY
                     startCx = anchorCx; startBy = anchorBy
+                    dropCx = anchorCx; dropBy = anchorBy
                     dragging = false
-                    gesture.down(t, e.rawX, e.rawY)
+                    // A press that starts while a dictation is still being written can never start a new one,
+                    // even if the finger is still down when the writing ends.
+                    gesture.down(t, e.rawX, e.rawY, canHold = state == State.IDLE)
                     main.postDelayed(holdCheck, HOLD_MS)
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -270,7 +277,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                         else -> onGesture(a)
                     }
                     if (dragging) {
-                        placeWindow(startCx + e.rawX - downX, startBy + e.rawY - downY)
+                        dropCx = startCx + e.rawX - downX
+                        dropBy = startBy + e.rawY - downY
+                        placeWindow(dropCx, dropBy)
                         relayout()
                     }
                 }
@@ -295,11 +304,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun onGesture(a: BubbleGesture.Action) {
         when (a) {
-            BubbleGesture.Action.HOLD_START -> if (state == State.IDLE) {
-                begin()
-                holdTalk = state == State.LISTENING
-                if (holdTalk) setBubble("Listening. Let go to type it")
-            }
+            BubbleGesture.Action.HOLD_START -> if (state == State.IDLE) begin(hold = true)
             BubbleGesture.Action.HOLD_END -> if (state == State.LISTENING) finish()
             else -> {}
         }
@@ -308,8 +313,15 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private fun endDrag() {
         dragging = false
         ui.setDrag(BubbleView.Drag.NONE)
+        // Save where the finger put the disc (kept on screen at the disc's own size), not the window's clamped
+        // spot: a note shown at that moment may make the window wider than the disc for a frame.
         val dm = realMetrics()
-        prefs.saveOverlayPos(imeTop() != null, anchorCx / dm.widthPixels, anchorBy / dm.heightPixels)
+        val half = dp(ICON) / 2f
+        val cx = dropCx.coerceIn(half, dm.widthPixels - half)
+        val by = dropBy.coerceIn(dp(ICON).toFloat(), dm.heightPixels.toFloat())
+        prefs.saveOverlayPos(imeTop() != null, cx / dm.widthPixels, by / dm.heightPixels)
+        placeWindow(cx, by)
+        relayout()
     }
 
     /** Dropped on the bottom edge: gone for an hour (Home in the app can bring it back). Its spot is not saved. */
@@ -318,6 +330,13 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         ui.setDrag(BubbleView.Drag.NONE)
         haptic(true)
         prefs.bubbleHiddenUntil = Bubble.hideUntil(System.currentTimeMillis())
+        // Drop any copy or undo offer: otherwise holding() keeps the bubble up and the offer comes back later.
+        copyText = null
+        holdUntil = 0L
+        undoText = null
+        main.removeCallbacks(expireCopy)
+        main.removeCallbacks(expireUndo)
+        setBubble("")
         main.removeCallbacks(hideRunnable)
         hide()
     }
@@ -394,7 +413,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         }
     }
 
-    private fun begin() {
+    /** [hold]: started by press-and-hold, so letting go types it. */
+    private fun begin(hold: Boolean = false) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             setBubble("Microphone not allowed. Opening OpenFlow…", 3000)
             startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -430,8 +450,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         else Dictation(this, this)
         listenStartMs = System.currentTimeMillis()
         spokenSeconds = 0.0
-        holdTalk = false
-        setBubble(note ?: if (editing) "Say how to change the selected text" else "Listening…")
+        // A crash note or the edit prompt matters more than the hold hint, so the hint never replaces them.
+        setBubble(note ?: when {
+            editing -> "Say how to change the selected text"
+            hold -> "Listening. Let go to type it"
+            else -> "Listening…"
+        })
         applyState()
         haptic(false)
         engine?.start()
@@ -513,7 +537,6 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun idle(message: String = "", clearMs: Long = 0, icon: Glyph.Kind? = null) {
         state = State.IDLE
-        holdTalk = false
         wave.clear()
         applyState()
         setBubble(message, clearMs, icon)
@@ -722,5 +745,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         const val HOLD_MS = 350L
         /** Dropping the bubble with the finger in this strip at the bottom of the screen hides it for an hour. */
         const val HIDE_ZONE_DP = 112
+        /** ...but only after the finger has travelled at least this far down from where the press began. */
+        const val HIDE_TRAVEL_DP = 96
     }
 }

@@ -4,6 +4,9 @@ package com.openflow.android
 object Bubble {
     const val HIDE_MS = 3_600_000L
 
+    /** Said after "Show it again": the bubble only shows over a text box, so it is not on screen yet. */
+    const val BACK_MESSAGE = "The bubble is back. It appears next time you tap a text box."
+
     /** Dropped on "Hide": hidden for one hour from now. */
     fun hideUntil(now: Long): Long = now + HIDE_MS
 

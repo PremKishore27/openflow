@@ -138,9 +138,11 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
             }
         }
         val spec = Models.byId(prefs.localModel)
-        speechLine.text = if (prefs.useLocal && Models.isReady(a, spec) && !LocalSpeech.loadCrashed(a, spec))
-            "Speech: ${spec.title}, on this phone"
-        else "Speech: your phone's own recognizer"
+        speechLine.text = when {
+            prefs.useLocal && Models.isReady(a, spec) && !LocalSpeech.loadCrashed(a, spec) -> "Speech: ${spec.title}, on this phone"
+            prefs.onlineSpeech -> "Speech: Google's online recognizer (your voice goes to Google)"
+            else -> "Speech: your phone's own offline recognizer"
+        }
     }
 
     private fun clock(ms: Long): String =
@@ -149,7 +151,7 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
 
     private fun onBandButton() {
         if (stepsLeft() > 0) a.showSetup()
-        else { prefs.bubbleHiddenUntil = 0L; refreshBand(); a.toast("The bubble is back") }
+        else { prefs.bubbleHiddenUntil = 0L; refreshBand(); a.toast(Bubble.BACK_MESSAGE) }
     }
 
     /** A model that crashed the app while loading gets a visible way back. */
@@ -206,7 +208,8 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
     private fun renderList() {
         val on = prefs.historyEnabled
         historyNote.text = when {
-            !on -> "History is off. Nothing you say is kept."
+            !on && entries.isNotEmpty() -> "History is off. New dictations are not kept; these stay until you clear them."
+            !on -> "History is off. New dictations are not kept."
             entries.isEmpty() -> "On. Kept only on this phone, never sent."
             else -> "On. Kept only on this phone, newest ${History.MAX}. Tap one to copy it."
         }
