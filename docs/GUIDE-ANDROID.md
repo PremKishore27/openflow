@@ -234,4 +234,4 @@ There is no account, no ads and no analytics.
 | "Message" appears before your text | Add the grey hint your app shows under **Settings → Grey hint text to ignore** |
 | Beeps when you start and stop | Switch on **Silence microphone beeps** |
 
-Still stuck? [Open an issue](https://github.com/PremKishore27/openflow-android/issues/new/choose) and say your phone model, Android version and OpenFlow version. Don't include private text or keys.
+Still stuck? [Open an issue](https://github.com/PremKishore27/openflow/issues/new/choose) and say your phone model, Android version and OpenFlow version. Don't include private text or keys.

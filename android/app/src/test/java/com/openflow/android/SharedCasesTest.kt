@@ -8,7 +8,7 @@ import java.io.File
 /** The examples in shared-tests/formatting-cases.tsv. The iPhone code is checked against the same file. */
 class SharedCasesTest {
     @Test fun everyExample() {
-        val file = listOf("../shared-tests/formatting-cases.tsv", "shared-tests/formatting-cases.tsv")
+        val file = listOf("../../shared-tests/formatting-cases.tsv", "../shared-tests/formatting-cases.tsv", "shared-tests/formatting-cases.tsv")
             .map { File(it) }.first { it.exists() }
         val cases = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
         assertTrue(cases.size > 20)

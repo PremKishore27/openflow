@@ -8,7 +8,7 @@ ios/build/
 xcuserdata/
 DerivedData/
 *.xcresult/
-app/libs/
+android/app/libs/
 *.jks
 *.keystore
 KEEP-SAFE*

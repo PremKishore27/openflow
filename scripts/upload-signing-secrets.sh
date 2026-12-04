@@ -5,7 +5,7 @@
 set -euo pipefail
 
 DIR="${1:-$HOME/openflow-signing}"
-REPO="PremKishore27/openflow-android"
+REPO="PremKishore27/openflow"
 JKS="$DIR/openflow-release.jks"
 INFO="$DIR/KEEP-SAFE-passwords.txt"
 

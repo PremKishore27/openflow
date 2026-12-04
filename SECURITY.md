@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/PremKishore27/openflow-android/releases/latest) is supported. Please update before reporting.
+Only the [latest release](https://github.com/PremKishore27/openflow/releases/latest) is supported. Please update before reporting.
 
 ## Reporting a vulnerability
 

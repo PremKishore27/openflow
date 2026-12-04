@@ -1,16 +1,17 @@
 # OpenFlow – working guidelines for Claude
 
 Voice typing for Android (Kotlin accessibility-service overlay, on-device Whisper via sherpa-onnx) and iPhone/iPad (SwiftUI app + keyboard extension).
-Public repo: `PremKishore27/openflow-android` (MIT, Ko-fi sponsor link). Read `README.md` and `CONTRIBUTING.md` first; this file is only the rules of work.
+Public repo: `PremKishore27/openflow` (MIT, Ko-fi sponsor link). Read `README.md` and `CONTRIBUTING.md` first; this file is only the rules of work.
 
 ## Environment facts
-- Android builds locally with JDK 17 and the Android SDK; the Gradle build downloads sherpa-onnx (pinned, SHA-256 checked) into `app/libs` (git-ignored).
-- iPhone: only `swiftc -typecheck` against the iPhone SDK works locally (no simulator platform installed). The real Xcode build runs on GitHub's macOS runner.
+- Android lives in `android/` and builds locally from that folder with JDK 17 and the Android SDK; the Gradle build downloads sherpa-onnx (pinned, SHA-256 checked) into `android/app/libs` (git-ignored).
+- iPhone: Xcode and an iOS simulator are installed locally; `bash scripts/check-swift.sh` checks the shared text rules. GitHub's macOS runner builds the released `.ipa`.
+- The repository was renamed from `openflow-android` to `openflow`. Never create a new repository under the old name: installed apps and old links reach this one through GitHub's forwarding.
 - macOS: BSD `sed -i ''`, no `timeout`. Run `bash` scripts rather than relying on zsh globs.
 - Scratch files, downloaded models and render previews go in the session scratchpad, not the repo.
 
 ## Releases
-- Version tags `v*` build both apps and publish a Release (signed APK + unsigned `.ipa`). Keep `versionName` in `app/build.gradle.kts` and `MARKETING_VERSION` in `ios/project.yml` in sync with the tag (run `xcodegen generate` after editing).
+- Version tags `v*` build both apps and publish a Release (signed APK + unsigned `.ipa`). Keep `versionName` in `android/app/build.gradle.kts` and `MARKETING_VERSION` in `ios/project.yml` in sync with the tag (run `xcodegen generate` after editing).
 - Ask before anything outward-facing or hard to reverse: tagging a release, force-pushes, deleting things, changing repo visibility or secrets, accounts, payouts.
 - The signing key lives in `~/openflow-signing/` and in GitHub secrets only. Never commit a keystore or print its passwords.
 - Commit messages and PR text carry NO Claude / Co-Authored-By trailer: the user wants only their own name in the history. AI use is disclosed in the README ("About this project").

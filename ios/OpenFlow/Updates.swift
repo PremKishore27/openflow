@@ -3,7 +3,7 @@ import Foundation
 /// Checks GitHub for a newer release. Sends nothing about you: one public, anonymous GET request.
 /// Behaves like the Android app's update check, so both stay in sync.
 enum Updates {
-    static let repo = "PremKishore27/openflow-android"
+    static let repo = "PremKishore27/openflow"
     static let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
 
     struct Info { let tag: String; let notes: String; let pageURL: URL }

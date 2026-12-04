@@ -4,7 +4,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/PremKishore27/openflow-android/issues/new/choose) and include:
+Open an [issue](https://github.com/PremKishore27/openflow/issues/new/choose) and include:
 
 1. The app version (**Settings → About**), your phone model and Android or iOS version.
 2. Which speech engine you used on Android: **Whisper Small**, **Whisper Base**, **Parakeet** or the phone's built-in recognizer.
@@ -18,16 +18,38 @@ Open an issue with the *Feature request* template. Say what you were trying to d
 
 ## Building and testing
 
-**Android:** JDK 17, Android SDK 35, and `bash` with `curl`. The first build downloads the pinned sherpa-onnx library.
+**Android:** JDK 17, Android SDK 35, and `bash` with `curl`. Run these inside the `android/` folder. The first build downloads the pinned sherpa-onnx library.
 
 ```bash
+cd android
 ./gradlew test            # unit tests
-./gradlew assembleDebug   # builds the APK
+./gradlew assembleDebug   # builds app/build/outputs/apk/debug/app-debug.apk
 ```
 
 **iPhone and iPad:** a Mac with Xcode 26. Edit `ios/project.yml`, run `xcodegen generate`, open `ios/OpenFlow.xcodeproj`.
 
-GitHub Actions builds both on pushes to `main` and on version tags.
+GitHub Actions builds both on pushes to `main` and on version tags. Version tags (`v*`) publish a release with the signed APK and the unsigned `.ipa`.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `android/` | The Android app (a Gradle project) |
+| `ios/` | The iPhone and iPad app, its keyboard, and shared Swift code |
+| `shared-tests/` | Text-formatting examples that both apps are checked against |
+| `docs/` | Install pages, user guides and pictures |
+| `scripts/` | Library fetch, signing-secret upload, icon generator, Swift check |
+
+Main Android files, under `android/app/src/main/java/com/openflow/android/`:
+
+| Files | Role |
+|---|---|
+| `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble (drawn by `BubblePill.kt`, movement rules in `BubbleMotion.kt`); writes text into the focused field |
+| `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `TranscriptQueue.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
+| `Cleanup.kt` · `Formatting.kt` · `Layout.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, email layout, styles and capitals/spacing (matched in Swift under `ios/Shared`) |
+| `Llm.kt` · `CloudAi.kt` · `Privacy.kt` | Optional Groq or Anthropic features, and the sentence saying what leaves the phone |
+| `History.kt` · `Stats.kt` · `Updates.kt` | On-phone history and numbers; update check against GitHub releases |
+| `SettingsActivity.kt` · `*Screen.kt` · `Kit.kt` · `Prefs.kt` | The app's tabs and setup screen, shared view parts, stored settings |
 
 ## Code guidelines
 
@@ -35,7 +57,7 @@ GitHub Actions builds both on pushes to `main` and on version tags.
 - **Keep Android and iPhone in sync.** The text rules (`Cleanup`, `Formatting`, `Layout`, `Styles`, `ContextFit`) exist in Kotlin and in Swift under `ios/Shared` and should behave the same; port changes to both. Add examples to `shared-tests/formatting-cases.tsv`; on a Mac, `bash scripts/check-swift.sh` checks the Swift side.
 - **Privacy first.** The accessibility service reads only the focused text box and never password fields. No analytics, trackers or accounts.
 - **No new libraries without a good reason.** sherpa-onnx is the one exception, for on-device speech. Open an issue to discuss before adding another.
-- **Never commit** signing keys, model files, API keys or the downloaded `app/libs` folder.
+- **Never commit** signing keys, model files, API keys or the downloaded `android/app/libs` folder.
 - Keep user-facing text short and in plain language.
 - **Keep the guides true.** When a button, step or behaviour changes, update `docs/INSTALL-*.md`, `docs/GUIDE-*.md`, `README.md` and the changelog in the same change. Say whether a picture is a computer render, a simulator screenshot or a phone screenshot.
 

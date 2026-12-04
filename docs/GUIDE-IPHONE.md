@@ -166,6 +166,6 @@ One style applies everywhere, because iOS doesn't tell a keyboard which app it i
 | Some apps show the normal keyboard only | Apple blocks other keyboards in password and some secure boxes |
 | The app stopped opening after a week | Free Apple ID limit. [Install it again](INSTALL-IPHONE.md) |
 
-Still stuck? [Open an issue](https://github.com/PremKishore27/openflow-android/issues/new/choose) and say your device, iOS version and OpenFlow version. Don't include private text.
+Still stuck? [Open an issue](https://github.com/PremKishore27/openflow/issues/new/choose) and say your device, iOS version and OpenFlow version. Don't include private text.
 
 **Not on iPhone yet:** the floating bubble (iOS doesn't allow it), on-device Whisper or Parakeet models, cloud AI, "press enter", and a different style per app.

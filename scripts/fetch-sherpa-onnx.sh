@@ -7,7 +7,7 @@ VERSION="2.0.1"
 SHA256="a8d09d1d32f3eb8520482c6d3d43fae674681c5b050385967c70a3c2c9bf0ee7"
 URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/v${VERSION}/sherpa-onnx-${VERSION}.aar"
 
-DEST_DIR="$(cd "$(dirname "$0")/.." && pwd)/app/libs"
+DEST_DIR="$(cd "$(dirname "$0")/.." && pwd)/android/app/libs"
 DEST="${DEST_DIR}/sherpa-onnx-${VERSION}.aar"
 
 sha_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }

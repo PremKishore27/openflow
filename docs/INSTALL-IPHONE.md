@@ -4,7 +4,7 @@ Step by step, from download to your first dictation. About 15 minutes the first 
 
 After installing, read the **[iPhone and iPad user guide](GUIDE-IPHONE.md)**. Using Android? Go to [Install on Android](INSTALL-ANDROID.md).
 
-> **Please read first.** Dictation, typing from the keyboard and Undo have been checked in Apple's iPhone **Simulator**. OpenFlow **has not yet been tried on a real iPhone or iPad**. If something differs on your device, please [open an issue](https://github.com/PremKishore27/openflow-android/issues/new/choose).
+> **Please read first.** Dictation, typing from the keyboard and Undo have been checked in Apple's iPhone **Simulator**. OpenFlow **has not yet been tried on a real iPhone or iPad**. If something differs on your device, please [open an issue](https://github.com/PremKishore27/openflow/issues/new/choose).
 
 ## Why this takes a computer
 
@@ -33,7 +33,7 @@ iPhone can't install an app from a download link. You download an **unsigned** a
 
 ### A1. Prepare the computer
 1. Install **[Sideloadly](https://sideloadly.io)** or **[AltStore](https://altstore.io)** and follow its own instructions.
-2. Download **[OpenFlow-iOS-unsigned.ipa](https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-iOS-unsigned.ipa)**.
+2. Download **[OpenFlow-iOS-unsigned.ipa](https://github.com/PremKishore27/openflow/releases/latest/download/OpenFlow-iOS-unsigned.ipa)**.
 
 ### A2. Install the app
 The steps below are for Sideloadly. In AltStore, follow its "install .ipa file" instructions.
@@ -59,7 +59,7 @@ You need **Xcode 26** or newer (free from the Mac App Store) and your Apple ID a
 
 ### B1. Get the code
 ```bash
-git clone https://github.com/PremKishore27/openflow-android.git
+git clone https://github.com/PremKishore27/openflow.git
 ```
 No git? On the repository page choose **Code → Download ZIP** and unzip it.
 

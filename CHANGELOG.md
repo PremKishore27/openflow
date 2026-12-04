@@ -1,6 +1,13 @@
 # Changelog
 
-Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow-android/releases) page.
+Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow/releases) page.
+
+## Unreleased
+
+- The repository is now called **openflow**. Old links are forwarded by GitHub.
+- The Android app moved into the `android/` folder, beside `ios/`. Build it from inside that folder.
+- Shorter front page; build steps and the code map moved to CONTRIBUTING.
+- The release build keeps the files its tests download and tries the tests again if a download fails.
 
 ## 0.15.0
 

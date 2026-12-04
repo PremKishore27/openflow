@@ -35,13 +35,28 @@ jobs:
           else
             echo "::warning::No signing key configured. This build uses a temporary key, so it will not install over other builds."
           fi
+      # The screen-drawing tests download a copy of Android from Maven Central while they run.
+      # Keeping it between builds and trying again stops a failed download from failing a release.
+      - name: Keep the test copy of Android between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/app/build.gradle.kts', 'android/app/src/test/**/*RenderTest.kt') }}
+          restore-keys: robolectric-${{ runner.os }}-
       - name: Unit tests
-        run: ./gradlew test
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew test && exit 0
+            [ "$attempt" -lt 3 ] && echo "::warning::Tests failed on attempt $attempt. Trying again in 60 seconds." && sleep 60
+          done
+          exit 1
       - name: Build release APK
+        working-directory: android
         run: ./gradlew assembleRelease
       - name: Name the APK and show its signing certificate
         run: |
-          cp app/build/outputs/apk/release/app-release.apk OpenFlow-Android.apk
+          cp android/app/build/outputs/apk/release/app-release.apk OpenFlow-Android.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1)apksigner" verify --print-certs OpenFlow-Android.apk | grep "SHA-256"
       - uses: actions/upload-artifact@v4
         with:

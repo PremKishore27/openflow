@@ -17,7 +17,7 @@ Menu names differ a little between phone makers (Samsung, Pixel, Xiaomi and othe
 ## Step 1: Download the app
 
 1. On your phone, open this link in **Chrome**:
-   **https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-Android.apk**
+   **https://github.com/PremKishore27/openflow/releases/latest/download/OpenFlow-Android.apk**
 2. If Chrome warns about the file, tap **Download anyway**.
 3. When the download finishes, tap **Open**. You can also find `OpenFlow-Android.apk` in your **Downloads** folder.
 

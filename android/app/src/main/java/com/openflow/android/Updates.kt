@@ -6,7 +6,7 @@ import java.net.URL
 
 /** Checks GitHub for a newer release. Sends nothing about you: it is one public, anonymous GET request. */
 object Updates {
-    const val REPO = "PremKishore27/openflow-android"
+    const val REPO = "PremKishore27/openflow"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases/latest"
 
     data class Info(val tag: String, val notes: String, val apkUrl: String?, val pageUrl: String)

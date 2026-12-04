@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-- [ ] Unit tests added or updated (`./gradlew test`)
+- [ ] Unit tests added or updated (`./gradlew test` in `android/`)
 - [ ] Tried on a phone (model / Android or iOS version): 
 - [ ] Not tested on a phone, CI only
 

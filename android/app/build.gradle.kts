@@ -58,10 +58,15 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            // Renders go under app/build/renders; `gradle copyRenders` copies them to night/renders when that exists.
+            // Renders go under android/app/build/renders; `gradle copyRenders` copies them to night/renders when that exists.
             it.systemProperty("openflow.renders", layout.buildDirectory.dir("renders").get().asFile.absolutePath)
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.maxHeapSize = "2g"
+            // Print the whole cause of a failed test, so a build log is enough to see what went wrong.
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
         }
     }
 }
@@ -78,8 +83,8 @@ dependencies {
 
 // Copies the PNGs written by the render tests to night/renders (only if that folder's parent exists locally).
 tasks.register<Copy>("copyRenders") {
-    description = "Copies render-test PNGs from app/build/renders to night/renders."
-    val night = rootProject.file("night")
+    description = "Copies render-test PNGs from android/app/build/renders to night/renders."
+    val night = rootProject.file("../night")
     onlyIf { night.isDirectory }
     from(layout.buildDirectory.dir("renders"))
     into(File(night, "renders"))
@@ -88,6 +93,6 @@ tasks.register<Copy>("copyRenders") {
 val fetchSherpaOnnx = tasks.register<Exec>("fetchSherpaOnnx") {
     description = "Downloads the pinned sherpa-onnx library if it is missing."
     onlyIf { !file("libs/sherpa-onnx-2.0.1.aar").exists() }
-    commandLine("bash", "${rootProject.projectDir}/scripts/fetch-sherpa-onnx.sh")
+    commandLine("bash", "${rootProject.projectDir}/../scripts/fetch-sherpa-onnx.sh")
 }
 tasks.named("preBuild") { dependsOn(fetchSherpaOnnx) }
