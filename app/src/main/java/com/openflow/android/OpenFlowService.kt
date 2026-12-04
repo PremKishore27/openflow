@@ -66,7 +66,18 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private var undoStart = -1
     private var undoText: String? = null
 
-    private val hideRunnable = Runnable { if (state == State.IDLE) hide() }
+    private val hideRunnable = Runnable { if (state == State.IDLE && !holding()) hide() }
+    private val expireCopy = Runnable { copyText = null; holdUntil = 0L; setBubble(""); refresh() }
+
+    /** Text the user can still copy after a refused write ("Tap to copy what you said"). */
+    private var copyText: String? = null
+    /** Keep the overlay up until then (uptime ms), even with no text box focused, so the copy offer stays. */
+    private var holdUntil = 0L
+    private var undoField: FieldRef? = null
+
+    private val COPY_OFFER_MS = 8000L
+
+    private fun holding() =android.os.SystemClock.uptimeMillis() < holdUntil
     private val refreshRunnable = Runnable { refresh() }
     private val clearBubble = Runnable { setBubble("") }
     private val expireUndo = Runnable { undoText = null; setBubble("") }
@@ -110,7 +121,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     override fun onDestroy() {
+        generation++          // any result still on its way is now stale
         engine?.cancel()
+        engine = null
         LocalSpeech.release()
         main.removeCallbacksAndMessages(null)
         if (::wm.isInitialized) hide()
@@ -157,7 +170,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             background = capsule(0xF21C1C1E.toInt(), 14)
             visibility = View.GONE
             isSoundEffectsEnabled = false
-            setOnClickListener { if (undoText != null) undo() }
+            setOnClickListener {
+                when {
+                    copyText != null -> copyOffered()
+                    undoText != null -> undo()
+                }
+            }
         }
         root.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(8) })
 
@@ -355,6 +373,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (node != null) {
             target = node
             show()
+        } else if (holding()) {
+            if (shown) show()   // the copy offer is showing: stay up until it expires
         } else {
             main.removeCallbacks(hideRunnable)
             main.postDelayed(hideRunnable, 400)
@@ -389,6 +409,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         mode = if (editing) "edit" else "dictate"
         pendingSelection = if (editing) selectedText(node) else ""
         undoText = null
+        copyText = null
+        holdUntil = 0L
+        main.removeCallbacks(expireCopy)
         main.removeCallbacks(expireUndo)
         state = State.LISTENING
         wave.clear()
@@ -435,12 +458,51 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
      * not a password field, and the dictation not cancelled or replaced. Otherwise null (with a short message,
      * except for a stale result, which is dropped silently).
      */
-    private fun guardedTarget(gen: Int): AccessibilityNodeInfo? {
-        val node = findEditable() ?: target?.takeIf { try { it.refresh() } catch (_: Exception) { false } }
+    private fun guardedTarget(gen: Int, onRefused: (WriteVerdict) -> Unit): AccessibilityNodeInfo? {
+        val node = currentField()
         val v = WriteGuard.check(gen, generation, expectedField, node?.let { fieldRef(it) })
         if (v == WriteVerdict.OK) return node
-        if (v != WriteVerdict.STALE) idle(WriteGuard.message(v) ?: "", 3500)
+        onRefused(v)
         return null
+    }
+
+    /** The focused text box, or the remembered one if it still exists. */
+    private fun currentField(): AccessibilityNodeInfo? =
+        findEditable() ?: target?.takeIf { try { it.refresh() } catch (_: Exception) { false } }
+
+    /**
+     * A finished result could not be typed. Keep what the user said (their own words, never anything read from a
+     * box) in history if it's on, and offer it to copy; the overlay stays up while the offer shows.
+     * [dictation] is false for voice edits, which are not kept in history.
+     */
+    private fun refuse(v: WriteVerdict, text: String, dictation: Boolean) {
+        val r = WriteGuard.refusal(v, prefs.historyEnabled) ?: return   // stale: the user cancelled or moved on
+        if (dictation && r.keepInHistory && text.isNotBlank()) {
+            val ctx = applicationContext
+            val entry = HistoryEntry(System.currentTimeMillis(), text, pkg, spokenSeconds)
+            Thread { try { History.open(ctx).add(entry) } catch (_: Throwable) {} }.start()
+        }
+        if (!r.offerCopy || text.isBlank()) { idle(WriteGuard.message(v) ?: "", 3500); return }
+        copyText = text
+        holdUntil = android.os.SystemClock.uptimeMillis() + COPY_OFFER_MS
+        main.removeCallbacks(expireCopy)
+        main.postDelayed(expireCopy, COPY_OFFER_MS)
+        idle(r.message)
+        if (!shown) show()
+    }
+
+    private fun copyOffered() {
+        val text = copyText ?: return
+        copyText = null
+        holdUntil = 0L
+        main.removeCallbacks(expireCopy)
+        val ok = try {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("OpenFlow", text))
+            true
+        } catch (_: Exception) { false }
+        setBubble(if (ok) "Copied" else "Couldn't copy", 1500)
+        main.postDelayed({ refresh() }, 1600)
     }
 
     private fun idle(message: String = "", clearMs: Long = 0) {
@@ -510,17 +572,18 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     private fun handleDictation(text: String, note: String?, gen: Int) {
-        // Checked before the field is read (its text may go to the cloud as context) and again before writing.
-        val node = guardedTarget(gen) ?: return
-        val (s, _) = selection(node)
-        val before = fieldText(node).substring(0, s).takeLast(300)
         val style = prefs.styleFor(pkg)
         val dict = prefs.dictionary()
         val vocab = prefs.vocabulary()
+        // Cleanup uses only what was said and the settings, nothing from the box.
         val result = Cleanup.process(text, dict, prefs.snippets(), style, prefs.spoken, vocab, prefs.pressEnter)
         val cleaned = result.text
         val submit = result.submit
         val protectedWords = Cleanup.protectedWords(dict, emptyMap(), vocab)
+        // Checked before the field is read (its text may go to the cloud as context) and again before writing.
+        val node = guardedTarget(gen) { v -> refuse(v, cleaned, dictation = true) } ?: return
+        val (s, _) = selection(node)
+        val before = fieldText(node).substring(0, s).takeLast(300)
 
         if (cleaned.isEmpty()) {
             if (!submit) { idle("Didn't catch that", 2000); return }
@@ -563,7 +626,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                     is CloudResult.RateLimited -> idle("Free limit reached. Try again later", 3500)
                     !is CloudResult.Ok -> idle("AI request failed", 3000)
                     else -> {
-                        val node = guardedTarget(gen) ?: return@post
+                        val node = guardedTarget(gen) { v -> refuse(v, result.text, dictation = false) } ?: return@post
                         if (replaceSelection(node, result.text)) idle() else idle("Couldn't write to the field", 3000)
                     }
                 }
@@ -586,10 +649,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     private fun insert(text: String, submit: Boolean, note: String?, gen: Int) {
-        val node = guardedTarget(gen) ?: return   // never into another field, app or a password box
+        // Never into another field, app or a password box; the text is then kept and offered to copy.
+        val node = guardedTarget(gen) { v -> refuse(v, text.trim(), dictation = true) } ?: return
         val start = selection(node).first
         if (!replaceSelection(node, text)) { idle("Couldn't write to the field", 3000); return }
         recordDictation(text)
+        undoField = fieldRef(node)
         var message = note
         if (submit) {
             val enterMsg = WriteGuard.enterMessage(Build.VERSION.SDK_INT, pressImeEnter(node))
@@ -619,7 +684,14 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     /** Removes the last dictation if it is still exactly where we put it. */
     private fun undo() {
         val s = undoText ?: return
-        val node = findEditable() ?: target ?: return
+        val node = currentField()
+        if (node == null || !WriteGuard.sameField(undoField, fieldRef(node))) {
+            // Only in the box the text went into, and never in a password box.
+            setBubble("Can't undo here", 1500)
+            undoText = null
+            main.removeCallbacks(expireUndo)
+            return
+        }
         val cur = fieldText(node)
         if (undoStart >= 0 && cur.startsWith(s, undoStart)) {
             val out = cur.removeRange(undoStart, undoStart + s.length)

@@ -119,5 +119,18 @@ wine winner winter wire wise witness wood wooden worth wrap yellow yesterday zon
 
     private val WORDS: Set<String> = LIST.split(Regex("\\s+")).filter { it.isNotEmpty() }.toSet()
 
-    fun contains(word: String) = word.lowercase() in WORDS
+    private val SUFFIXES = listOf("'s", "’s", "ing", "ers", "es", "ed", "er", "ly", "s", "d")
+
+    /** True for a listed word, or a plural/inflection of one ("notions", "marked", "nations"). */
+    fun contains(word: String): Boolean {
+        val w = word.lowercase()
+        if (w in WORDS) return true
+        for (s in SUFFIXES) {
+            if (w.length > s.length + 2 && w.endsWith(s)) {
+                val stem = w.dropLast(s.length)
+                if (stem in WORDS || (stem + "e") in WORDS) return true
+            }
+        }
+        return false
+    }
 }

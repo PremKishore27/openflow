@@ -119,6 +119,12 @@ class FormattingTest {
         assertEquals("The notion that", Cleanup.clean("the notion that", vocabulary = vocab))      // common word
     }
 
+    @Test fun vocabularyLeavesPluralsAndInflectionsAlone() {
+        assertEquals("Notions are fine", Cleanup.clean("notions are fine", vocabulary = listOf("Notion")))
+        assertEquals("Two dockers", Cleanup.clean("two dockers", vocabulary = listOf("Docker")))
+        assertEquals("Kubernetes is up", Cleanup.clean("kubernetis is up", vocabulary = listOf("Kubernetes")))
+    }
+
     @Test fun unusualCasingIsAlwaysApplied() {
         assertEquals("Update iOS today", Cleanup.clean("update ios today", vocabulary = listOf("iOS")))
         assertEquals("I use OpenFlow", Cleanup.clean("I use openflow", vocabulary = listOf("OpenFlow")))

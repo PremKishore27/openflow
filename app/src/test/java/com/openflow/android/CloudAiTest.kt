@@ -49,6 +49,18 @@ class CloudAiTest {
             JSONObject(String(t.sent)).getInt("max_completion_tokens"))
     }
 
+    @Test fun voiceEditsGetAtLeast2048Tokens() {
+        assertTrue(CloudAi.tokensFor(AiTask.EDIT, 10, reasoning = false) >= 2048)
+        assertEquals(CloudAi.maxOutputTokens(10, false), CloudAi.tokensFor(AiTask.POLISH, 10, reasoning = false))
+        assertTrue(CloudAi.tokensFor(AiTask.EDIT, 10, reasoning = true) >= 2048 + 1024)
+        val t = FakeTransport(200, """{"choices":[{"message":{"content":"x"}}]}""")
+        Groq(t).chat("k", "s", "short", 0.3, CloudAi.tokensFor(AiTask.EDIT, 5, reasoning = true))
+        assertTrue(JSONObject(String(t.sent)).getInt("max_completion_tokens") >= 3072)
+        val a = FakeTransport(200, """{"content":[{"type":"text","text":"x"}]}""")
+        Anthropic(a).complete("k", "m", "s", "short", 0.3, CloudAi.tokensFor(AiTask.EDIT, 5, reasoning = false))
+        assertTrue(JSONObject(String(a.sent)).getInt("max_tokens") >= 2048)
+    }
+
     @Test fun uploadIsStreamedWithItsExactLength() {
         val t = FakeTransport(200, """{"text":"hi"}""")
         Groq(t).transcribe("k", shorts(16_000))

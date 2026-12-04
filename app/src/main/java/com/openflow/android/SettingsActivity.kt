@@ -357,7 +357,7 @@ class SettingsActivity : Activity() {
             Models.isReady(this, spec) -> AlertDialog.Builder(this)
                 .setTitle("Delete ${spec.title}?")
                 .setMessage("This frees ${spec.totalMb} MB. You can download it again later.")
-                .setPositiveButton("Delete") { _, _ -> Models.delete(this, spec); refreshSpeech() }
+                .setPositiveButton("Delete") { _, _ -> Models.delete(this, spec) { refreshSpeech() } }
                 .setNegativeButton("Keep", null)
                 .show()
             else -> {

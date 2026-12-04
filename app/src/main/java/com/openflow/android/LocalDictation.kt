@@ -102,7 +102,8 @@ class LocalDictation(
 
     @Synchronized
     private fun keep(chunk: ShortArray, n: Int) {
-        if (audioCount + n > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, audioCount + n, 16_000 * 30))
+        // Grows by doubling but never past the 10-minute recording limit (about 19 MB).
+        if (audioCount + n > audio.size) audio = audio.copyOf(Capacity.grow(audio.size, audioCount + n, 16_000 * 60 * 10))
         chunk.copyInto(audio, audioCount, 0, n)
         audioCount += n
     }

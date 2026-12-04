@@ -63,6 +63,9 @@ enum class AiProvider(val key: String) {
     }
 }
 
+/** What a chat request is for: polishing dictated text, or editing selected text by voice. */
+enum class AiTask { POLISH, EDIT }
+
 /** The outcome of one cloud request. Anything but [Ok] means: use the on-device result. */
 sealed class CloudResult {
     data class Ok(val text: String) : CloudResult()
@@ -131,11 +134,13 @@ class Groq(private val transport: Transport = HttpTransport) {
         }
     }
 
-    fun chat(key: String, system: String, user: String, temperature: Double): CloudResult = try {
+    fun chat(
+        key: String, system: String, user: String, temperature: Double,
+        maxTokens: Int = CloudAi.tokensFor(AiTask.POLISH, user.length, reasoning = true)
+    ): CloudResult = try {
         val r = transport.post("$BASE/chat/completions",
             mapOf("Authorization" to "Bearer $key", "Content-Type" to "application/json"),
-            Body.of(chatBody(system, user, temperature, CloudAi.maxOutputTokens(user.length, reasoning = true))
-                .toByteArray(Charsets.UTF_8)))
+            Body.of(chatBody(system, user, temperature, maxTokens).toByteArray(Charsets.UTF_8)))
         classify(r.code, r.body, ::parseChat)
     } catch (e: Throwable) {
         CloudResult.Failed(e.javaClass.simpleName)
@@ -158,9 +163,9 @@ class Anthropic(private val transport: Transport = HttpTransport, private val re
     companion object {
         const val ENDPOINT = "https://api.anthropic.com/v1/messages"
 
-        fun body(model: String, system: String, user: String, temperature: Double): String = JSONObject()
+        fun body(model: String, system: String, user: String, temperature: Double, maxTokens: Int): String = JSONObject()
             .put("model", model)
-            .put("max_tokens", CloudAi.maxOutputTokens(user.length, reasoning = false))
+            .put("max_tokens", maxTokens)
             .put("temperature", temperature)
             .put("system", system)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
@@ -178,13 +183,16 @@ class Anthropic(private val transport: Transport = HttpTransport, private val re
         } catch (_: Exception) { null }
     }
 
-    fun complete(key: String, model: String, system: String, user: String, temperature: Double): CloudResult {
+    fun complete(
+        key: String, model: String, system: String, user: String, temperature: Double,
+        maxTokens: Int = CloudAi.tokensFor(AiTask.POLISH, user.length, reasoning = false)
+    ): CloudResult {
         var last: CloudResult = CloudResult.Failed("no attempt")
         repeat(2) { attempt ->
             last = try {
                 val r = transport.post(ENDPOINT,
                     mapOf("content-type" to "application/json", "x-api-key" to key, "anthropic-version" to "2023-06-01"),
-                    Body.of(body(model, system, user, temperature).toByteArray(Charsets.UTF_8)))
+                    Body.of(body(model, system, user, temperature, maxTokens).toByteArray(Charsets.UTF_8)))
                 classify(r.code, r.body, ::parse).also { res ->
                     val retry = res is CloudResult.RateLimited || r.code >= 500
                     if (!retry || attempt == 1) return res
@@ -248,6 +256,15 @@ object CloudAi {
      * (about 4 characters per token) plus 256, between 512 and 4096; +1024 for a model that also spends tokens
      * thinking (gpt-oss). A reply that still hits the limit is treated as a failure, never inserted cut off.
      */
+    /**
+     * Polish: [maxOutputTokens]. A voice edit can ask for more text than it was given ("write a reply",
+     * "make this longer"), so it gets at least 2048 (+1024 for thinking models).
+     */
+    fun tokensFor(task: AiTask, inputChars: Int, reasoning: Boolean): Int = when (task) {
+        AiTask.POLISH -> maxOutputTokens(inputChars, reasoning)
+        AiTask.EDIT -> maxOf(maxOutputTokens(inputChars, reasoning), 2048 + if (reasoning) 1024 else 0)
+    }
+
     fun maxOutputTokens(inputChars: Int, reasoning: Boolean): Int {
         val base = (inputChars / 2L + 256L).coerceIn(512L, 4096L).toInt()
         return if (reasoning) base + 1024 else base

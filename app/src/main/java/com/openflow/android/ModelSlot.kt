@@ -30,6 +30,21 @@ class ModelSlot<T : Any>(private val close: (T) -> Unit) {
         }
     }
 
+    /**
+     * Runs [block] with nothing loaded and no load or decode running: waits for any that is in progress,
+     * closes the model, then runs the block under the lock (e.g. deleting the model files). Blocking:
+     * call it off the main thread.
+     */
+    fun <R> exclusive(block: () -> R): R {
+        lock.lock()
+        try {
+            closeLocked()
+            return block()
+        } finally {
+            lock.unlock()
+        }
+    }
+
     /** True when released now; false when a decode is running and the release will follow it. */
     fun releaseSoon(): Boolean {
         if (lock.tryLock()) {

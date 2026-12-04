@@ -3,6 +3,7 @@ package com.openflow.android
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WriteGuardTest {
@@ -32,6 +33,25 @@ class WriteGuardTest {
         assertNull(WriteGuard.message(WriteVerdict.STALE))   // the user moved on: say nothing
         assertNotNull(WriteGuard.message(WriteVerdict.FIELD_CHANGED))
         assertNotNull(WriteGuard.message(WriteVerdict.PASSWORD))
+    }
+
+    @Test fun aRefusedWriteKeepsTheTextAndOffersACopy() {
+        val changed = WriteGuard.refusal(WriteVerdict.FIELD_CHANGED, historyEnabled = true)!!
+        assertEquals(true, changed.keepInHistory)
+        assertEquals(true, changed.offerCopy)
+        assertTrue(changed.message.contains("Tap to copy"))
+        assertEquals(false, WriteGuard.refusal(WriteVerdict.PASSWORD, historyEnabled = false)!!.keepInHistory)
+        assertEquals(true, WriteGuard.refusal(WriteVerdict.PASSWORD, historyEnabled = false)!!.offerCopy)
+        assertNull(WriteGuard.refusal(WriteVerdict.STALE, historyEnabled = true))   // the user cancelled
+        assertNull(WriteGuard.refusal(WriteVerdict.OK, historyEnabled = true))
+    }
+
+    @Test fun undoOnlyInTheSameNonPasswordField() {
+        assertTrue(WriteGuard.sameField(field, field.copy()))
+        assertTrue(!WriteGuard.sameField(field, field.copy(nodeKey = 1)))
+        assertTrue(!WriteGuard.sameField(field, field.copy(password = true)))
+        assertTrue(!WriteGuard.sameField(null, field))
+        assertTrue(!WriteGuard.sameField(field, null))
     }
 
     @Test fun pressEnterMessages() {

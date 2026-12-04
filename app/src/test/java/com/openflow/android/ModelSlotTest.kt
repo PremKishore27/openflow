@@ -41,6 +41,33 @@ class ModelSlotTest {
         assertFalse(slot.isLoaded)
     }
 
+    @Test fun exclusiveWaitsForALoadAndRunsWithNothingLoaded() {
+        val slot = ModelSlot<Res> { it.closed = true }
+        val loading = CountDownLatch(1)
+        val finishLoad = CountDownLatch(1)
+        var loaded: Res? = null
+        val t = Thread {
+            slot.use("a", { loading.countDown(); finishLoad.await(5, TimeUnit.SECONDS); Res("a").also { loaded = it } }) { }
+        }
+        t.start()
+        assertTrue(loading.await(5, TimeUnit.SECONDS))
+        var ranWhileLoading = false
+        var loadedDuringBlock = true
+        val del = Thread {
+            slot.exclusive {
+                ranWhileLoading = finishLoad.count > 0
+                loadedDuringBlock = slot.isLoaded
+            }
+        }
+        del.start()
+        Thread.sleep(150)
+        finishLoad.countDown()
+        t.join(5000); del.join(5000)
+        assertFalse(ranWhileLoading)          // the delete never ran while the model was being built
+        assertFalse(loadedDuringBlock)        // and the model was closed before it
+        assertTrue(loaded!!.closed)
+    }
+
     @Test fun releaseWhenIdleIsImmediate() {
         val slot = ModelSlot<Res> { it.closed = true }
         val r = slot.use("a", { Res("a") }) { it }

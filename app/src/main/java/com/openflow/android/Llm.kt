@@ -31,13 +31,15 @@ object Llm {
     }
 
     /** Blocking network call: run it on a background thread. */
-    private fun complete(prefs: Prefs, system: String, user: String, temperature: Double): CloudResult {
+    private fun complete(prefs: Prefs, task: AiTask, system: String, user: String, temperature: Double): CloudResult {
         val key = prefs.aiKey()
         if (key.isBlank()) return CloudResult.Failed("no key")
         return when (prefs.aiProvider) {
             AiProvider.OFF -> CloudResult.Failed("off")
-            AiProvider.ANTHROPIC -> Anthropic().complete(key, prefs.model, system, user, temperature)
-            AiProvider.GROQ -> Groq().chat(key, system, user, temperature)
+            AiProvider.ANTHROPIC -> Anthropic().complete(key, prefs.model, system, user, temperature,
+                CloudAi.tokensFor(task, user.length, reasoning = false))
+            AiProvider.GROQ -> Groq().chat(key, system, user, temperature,
+                CloudAi.tokensFor(task, user.length, reasoning = true))
         }
     }
 
@@ -47,7 +49,7 @@ object Llm {
             system += " Text already in the field, for continuity and name spelling only (never repeat it): " +
                 context.takeLast(300)
         }
-        val r = complete(prefs, system, text, 0.2)
+        val r = complete(prefs, AiTask.POLISH, system, text, 0.2)
         // Safety net: a reply far longer than the input means the model answered instead of cleaning.
         if (r is CloudResult.Ok && r.text.length > text.length * 2 + 40) return CloudResult.Failed("answered")
         return r
@@ -56,6 +58,6 @@ object Llm {
     fun edit(selection: String, instruction: String, prefs: Prefs): CloudResult {
         val prompt = if (selection.isNotEmpty()) "Instruction: $instruction\n\nSelected text:\n$selection"
         else "Instruction: $instruction"
-        return complete(prefs, EDIT_SYSTEM, prompt, 0.3)
+        return complete(prefs, AiTask.EDIT, EDIT_SYSTEM, prompt, 0.3)
     }
 }

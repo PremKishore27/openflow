@@ -106,9 +106,16 @@ object Models {
     fun isReady(ctx: Context, spec: ModelSpec) =
         spec.files.all { f -> file(ctx, spec, f).let { it.isFile && it.length() == f.bytes } }
 
-    fun delete(ctx: Context, spec: ModelSpec) {
-        LocalSpeech.release()
-        dir(ctx, spec).deleteRecursively()
+    /**
+     * Deletes a model's files on a background thread, only when no load or decode is running (it waits for them
+     * and releases the model first). [onDone] runs on the main thread afterwards.
+     */
+    fun delete(ctx: Context, spec: ModelSpec, onDone: (() -> Unit)? = null) {
+        val app = ctx.applicationContext
+        Thread {
+            try { LocalSpeech.exclusive { dir(app, spec).deleteRecursively() } } catch (_: Throwable) {}
+            if (onDone != null) android.os.Handler(android.os.Looper.getMainLooper()).post(onDone)
+        }.start()
     }
 }
 

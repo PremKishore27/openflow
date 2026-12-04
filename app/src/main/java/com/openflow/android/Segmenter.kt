@@ -92,6 +92,12 @@ class Segmenter(
     }
 }
 
+/** Buffer growth: double (at least 30 s of 16 kHz audio), never past [cap]. */
+object Capacity {
+    fun grow(current: Int, needed: Int, cap: Int): Int =
+        minOf(maxOf(current * 2, needed, 16_000 * 30), maxOf(cap, needed))
+}
+
 /** Makes quiet speech louder before recognition, by at most [MAX_GAIN] times. Never makes audio quieter. */
 object Gain {
     const val MAX_GAIN = 8f
@@ -99,7 +105,7 @@ object Gain {
 
     /** RMS of a 20 ms frame that counts as speech (before any gain), and how much of it a piece needs. */
     const val SPEECH_RMS = 0.005f
-    const val MIN_SPEECH_MS = 250
+    const val MIN_SPEECH_MS = 160   // a short "yes" or "no" is about 150-250 ms
 
     /**
      * True when the piece holds at least [MIN_SPEECH_MS] of frames at speech level. A silent tail with a click

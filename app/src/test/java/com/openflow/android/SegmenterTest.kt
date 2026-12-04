@@ -98,7 +98,17 @@ class SegmenterTest {
         tail[rate] = 0.5f
         assertTrue(!Gain.hasSpeech(tail))
         assertTrue(Gain.hasSpeech(concat(level(0.5, 0.05f), level(1.0, 0f))))
-        assertTrue(!Gain.hasSpeech(level(0.1, 0.3f)))   // a short bump, not 250 ms of speech
+        assertTrue(!Gain.hasSpeech(level(0.1, 0.3f)))   // a short bump, not real speech
+    }
+
+    @Test fun aShortWordCountsAsSpeech() =
+        assertTrue(Gain.hasSpeech(concat(level(0.5, 0f), level(0.18, 0.05f), level(0.5, 0f))))   // "yes"
+
+    @Test fun recordingBufferNeverGrowsPastTenMinutes() {
+        val cap = 16_000 * 600
+        assertEquals(cap, Capacity.grow(current = 16_000 * 480, needed = 16_000 * 480 + 1600, cap = cap))
+        assertEquals(16_000 * 60, Capacity.grow(current = 16_000 * 30, needed = 16_000 * 30 + 1600, cap = cap))
+        assertEquals(16_000 * 30, Capacity.grow(current = 0, needed = 1600, cap = cap))
     }
 
     @Test fun flushReturnsTheTailAndEmpties() {

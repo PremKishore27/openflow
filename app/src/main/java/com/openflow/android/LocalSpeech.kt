@@ -49,7 +49,12 @@ object LocalSpeech {
         slot.use(spec.id, { load(ctx, spec) }) { }
     }
 
+    /** Runs [block] with the model released and no load or decode running (used to delete model files). */
+    fun <R> exclusive(block: () -> R): R = slot.exclusive(block)
+
     private fun load(ctx: Context, spec: ModelSpec): OfflineRecognizer {
+        // Files missing or half-deleted: fail cleanly, before the crash marker and before native code reads them.
+        if (!Models.isReady(ctx, spec)) throw IllegalStateException("${spec.title} isn't downloaded")
         // Written synchronously, with this process id: if the process dies while loading, the next run sees a
         // marker from another process and knows the load crashed.
         runtime(ctx).edit().putString(KEY_LOADING, LoadGuard.marker(spec.id, Process.myPid())).commit()

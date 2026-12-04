@@ -136,7 +136,11 @@ object Formatting {
             val w = m.value
             if (w.length < 6 || w.lowercase() in exact || CommonWords.contains(w)) w
             else fuzzy.firstOrNull {
-                it[0].lowercaseChar() == w[0].lowercaseChar() && editDistanceAtMostOne(w.lowercase(), it.lowercase())
+                val a = w.lowercase()
+                val b = it.lowercase()
+                // "notions" or "dockers" is the word plus an ending, not a slip of "Notion" or "Docker".
+                val inflection = a.startsWith(b) || b.startsWith(a)
+                !inflection && a[0] == b[0] && editDistanceAtMostOne(a, b)
             } ?: w
         }
     }
