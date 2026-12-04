@@ -2,7 +2,7 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow-android/releases) page.
 
-## 0.15.0 (not released yet)
+## 0.15.0
 
 ### Android
 - **Bubble:** see-through, and it grows and shrinks in one movement instead of jumping. It fades in and out, and a yellow ripple shows while your words are written.
