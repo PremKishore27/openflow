@@ -37,6 +37,7 @@ GitHub Actions builds both on pushes to `main` and on version tags.
 - **No new libraries without a good reason.** sherpa-onnx is the one exception, for on-device speech. Open an issue to discuss before adding another.
 - **Never commit** signing keys, model files, API keys or the downloaded `app/libs` folder.
 - Keep user-facing text short and in plain language.
+- **Keep the guides true.** When a button, step or behaviour changes, update `docs/INSTALL-*.md`, `docs/GUIDE-*.md`, `README.md` and the changelog in the same change. Say whether a picture is a computer render, a simulator screenshot or a phone screenshot.
 
 ## Pull requests
 

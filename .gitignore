@@ -12,3 +12,5 @@ app/libs/
 *.jks
 *.keystore
 KEEP-SAFE*
+.DS_Store
+.kotlin/

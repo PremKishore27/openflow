@@ -5,7 +5,7 @@ import UIKit
 
 struct SettingsView: View {
     @State private var spoken = SharedStore.spoken
-    @State private var micOn = AVAudioApplication.shared.recordPermission == .granted
+    @State private var micOn = Setup.micGranted && Setup.speechGranted
     @Environment(\.openURL) private var openURL
     @AppStorage("onboarded") private var onboarded = true
     @State private var updateStatus = "Version \(Updates.installedVersion)"
@@ -16,11 +16,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Microphone", value: micOn ? "On" : "Off")
+                    LabeledContent("Microphone and speech", value: micOn ? "On" : "Off")
                     Button("Allow microphone") {
-                        AVAudioApplication.requestRecordPermission { _ in
-                            Task { @MainActor in micOn = AVAudioApplication.shared.recordPermission == .granted }
-                        }
+                        Setup.requestPermissions { micOn = Setup.micGranted && Setup.speechGranted }
                     }
                     Button("Open iOS Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

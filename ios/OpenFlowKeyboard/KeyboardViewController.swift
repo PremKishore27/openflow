@@ -26,7 +26,7 @@ final class KeyboardViewController: UIInputViewController {
     private func build() {
         view.backgroundColor = .clear
 
-        status.text = hasFullAccess ? "Tap the mic, speak, then swipe back" : "Turn on Allow Full Access for OpenFlow in Settings"
+        status.text = hasFullAccess ? "Tap to dictate, speak, then swipe back" : "Turn on Allow Full Access for OpenFlow in Settings"
         status.font = .preferredFont(forTextStyle: .footnote)
         status.textColor = .secondaryLabel
         status.textAlignment = .center
@@ -112,7 +112,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         guard let url = URL(string: "openflow://record") else { return }
         if !openApp(url) {
-            status.text = "Open the OpenFlow app from your Home Screen, tap the mic, then come back."
+            status.text = "Open the OpenFlow app from your Home Screen, tap the disc, then come back."
         } else {
             status.text = "Speak in OpenFlow, then switch back to this app."
         }

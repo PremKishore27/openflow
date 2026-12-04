@@ -23,14 +23,16 @@ Welcome in 👋 OpenFlow turns your voice into clean text in **any app**, and yo
 
 ### ⬇️ Get it
 
-| Device | Download | Guide |
-|---|---|---|
-| 🤖 **Android 8.0+** | [**OpenFlow-Android.apk**](https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-Android.apk) | [Install on Android](docs/INSTALL-ANDROID.md) |
-| 🍎 **iPhone / iPad (iOS 17+)** | [**OpenFlow-iOS-unsigned.ipa**](https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-iOS-unsigned.ipa) | [Install on iPhone](docs/INSTALL-IPHONE.md) |
+Pick your device and follow the two pages in order.
+
+| Device | Download | 1. Install | 2. Use |
+|---|---|---|---|
+| 🤖 **Android 8.0+** | [**OpenFlow-Android.apk**](https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-Android.apk) | [Install on Android](docs/INSTALL-ANDROID.md) | [Android user guide](docs/GUIDE-ANDROID.md) |
+| 🍎 **iPhone / iPad (iOS 17+)** | [**OpenFlow-iOS-unsigned.ipa**](https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-iOS-unsigned.ipa) | [Install on iPhone](docs/INSTALL-IPHONE.md) (needs a computer) | [iPhone user guide](docs/GUIDE-IPHONE.md) |
 
 <sub>All releases: [Releases page](https://github.com/PremKishore27/openflow-android/releases) · [What's new](CHANGELOG.md) · 💬 [Open an issue](https://github.com/PremKishore27/openflow-android/issues/new/choose) · ☕ [Support on Ko-fi](https://ko-fi.com/premboii) · 🤖 [Built with AI assistance](#about-this-project)</sub>
 
-> **Android heads-up:** Android makes you unlock *restricted settings* before the overlay can turn on. It's a one-time thing and the app walks you through it. [Details below](#setup-android-4-steps-no-stress).
+> **Android heads-up:** Android makes you unlock *restricted settings* before the overlay can turn on. It's a one-time thing and the app walks you through it. [Details below](#android).
 
 ---
 
@@ -40,39 +42,33 @@ Typing on a phone is slow, and most dictation spits out a raw, messy transcript.
 
 It's a free, open-source take on the voice-typing idea you might know from tools like Wispr Flow. No subscription, and you can read every line of code.
 
-## Setup (Android: 4 steps, no stress)
+## Android
 
-The app shows these four steps in this order, with a green check next to each one when it's done:
+📘 **[Install, step by step](docs/INSTALL-ANDROID.md)** · 📗 **[User guide, step by step](docs/GUIDE-ANDROID.md)**
+
+**Setup in short.** The app shows these four steps in order, with a green check on each one you finish:
 
 1. **Allow the microphone.**
 2. **Open Accessibility.** Find OpenFlow. Android says it's a *restricted setting*. That's expected. Don't panic.
 3. **Allow restricted settings.** Back in the app, tap it, then **⋮ → Allow restricted settings**. *(That ⋮ entry only shows up after Android has blocked step 2 once.)*
 4. **Turn on OpenFlow.** Open Accessibility again, open OpenFlow, switch it on.
 
-Then the glow-up: under **Settings → Speech**, download **Whisper Small** (375 MB, Wi-Fi) for much better accuracy. Full walkthrough with troubleshooting: **[docs/INSTALL-ANDROID.md](docs/INSTALL-ANDROID.md)**.
+Then the glow-up: under **Settings → Speech**, download **Whisper Small** (375 MB, Wi-Fi) for much better accuracy.
+
+**Everyday use:**
+
+| To do this | Steps |
+|---|---|
+| Dictate | Tap the bubble, talk, tap **✓**. Or press and hold it, talk, let go |
+| Cancel | Tap **✕** |
+| Move the bubble | Drag it anywhere. It remembers the spot (one for keyboard open, one for closed) |
+| Hide it for an hour | Drag it down to the bottom edge. **Show it again** on the app's Home tab brings it back |
+| Undo | Tap **Typed. Tap to undo** for 6 seconds after typing |
+| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs a Groq or Anthropic key of your own) |
 
 **Updating:** *Settings → About → Check for updates*, then install over the old version. **If you're on 0.10 or older, uninstall once first**: those builds used a temporary signing key. From 0.11 on, updates install normally.
 
-## Setup (iPhone and iPad)
-
-iPhone apps can't be installed from a download link, so you sideload the file with a free tool (Sideloadly or AltStore) and your own Apple ID. The app then runs a guided setup: pick what you type, add the keyboard, turn on **Allow Full Access**, allow the microphone, try it. **[Step-by-step: docs/INSTALL-IPHONE.md](docs/INSTALL-IPHONE.md)**.
-
-With a free Apple ID the app expires after 7 days. Reinstall it the same way to refresh.
-
-## Using it
-
-| To do this | Android | iPhone / iPad |
-|---|---|---|
-| Dictate | Tap the bubble, talk, tap **✓**. Or press and hold it, talk, let go | Switch to the OpenFlow keyboard, tap **Tap to dictate**, talk, tap the yellow tick, swipe back |
-| Cancel | Tap **✕** | Tap **✕** |
-| Move the bubble | Drag it anywhere. It remembers the spot (one for keyboard open, one for closed) | n/a |
-| Hide it for an hour | Drag it down to the bottom edge. **Show it again** on the app's Home tab brings it back | n/a |
-| Undo | Tap **Typed. Tap to undo** for 6 seconds after typing | Tap **Undo** on the OpenFlow keyboard |
-| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs a Groq or Anthropic key of your own) | n/a |
-
-## Screenshots
-
-**Android** (drawn by the app's own code on a computer with made-up sample data, not phone screenshots):
+**Pictures** (drawn by the app's own code on a computer with made-up sample data, not phone screenshots):
 
 <table>
 <tr>
@@ -94,13 +90,41 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 
 Real phone screenshots are on the way. If you have one to share, an [issue or PR](CONTRIBUTING.md) is welcome.
 
-**iPhone setup guide** (older previews drawn by the app's own code on a Mac, not phone screenshots; the colours have changed since):
+## iPhone and iPad
+
+📘 **[Install, step by step](docs/INSTALL-IPHONE.md)** · 📗 **[User guide, step by step](docs/GUIDE-IPHONE.md)**
+
+> Checked in Apple's iPhone Simulator. **Not yet tried on a real iPhone or iPad.**
+
+**Setup in short:**
+
+1. **Sideload the app** with a free tool (Sideloadly or AltStore) and your own Apple ID, using a computer. iPhone can't install it from a download link.
+2. **Add the OpenFlow keyboard** and switch on **Allow Full Access**.
+3. **Allow the microphone and speech recognition.**
+4. **Try it** in the guide the app shows you.
+
+With a free Apple ID the app expires after 7 days. Reinstall it the same way to refresh.
+
+**Everyday use:**
+
+| To do this | Steps |
+|---|---|
+| Dictate | Switch to the OpenFlow keyboard, tap **Tap to dictate**, talk, tap the yellow tick, go back to your app |
+| Cancel | Tap **✕** |
+| Undo | Tap **Undo** on the OpenFlow keyboard |
+
+**Pictures** (iPhone 17 Pro Simulator):
 
 <table>
 <tr>
-<td width="33%"><img src="docs/assets/ios-setup-notes.png" alt="Setup page: dictation is great for notes"></td>
-<td width="33%"><img src="docs/assets/ios-setup-cleanup.png" alt="Setup page: speak messy, get clean text"></td>
-<td width="33%"><img src="docs/assets/ios-setup-keyboard.png" alt="Setup page: add the OpenFlow keyboard"></td>
+<td width="33%"><img src="docs/assets/iphone-home.png" alt="Home: numbers and recent dictations"></td>
+<td width="33%"><img src="docs/assets/iphone-listening.png" alt="Listening, with live text, voice bars, timer, cancel and yellow tick"></td>
+<td width="33%"><img src="docs/assets/iphone-done.png" alt="Dictation finished, with a Copy button"></td>
+</tr>
+<tr>
+<td><img src="docs/assets/iphone-words.png" alt="Words tab: dictionary and snippets"></td>
+<td><img src="docs/assets/iphone-style.png" alt="Style tab: writing style, email layout and example"></td>
+<td><img src="docs/assets/iphone-settings.png" alt="Settings tab"></td>
 </tr>
 </table>
 
@@ -124,6 +148,7 @@ Real phone screenshots are on the way. If you have one to share, an [issue or PR
 ## Privacy (fr, we don't want your data)
 
 - 🎙️ **With a model downloaded and in use, and cloud AI off, your voice never leaves your Android phone.** Without a model (or if it fails to load), Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
+- 🍎 **iPhone and iPad use Apple's speech recognizer.** Speech stays on the device when iOS supports that for your language; otherwise the audio goes to Apple.
 - ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
 - 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
 - 🗂️ **History** of your own dictations (the typed text and what the speech model heard) is kept on the phone or iPhone (newest 200). You can switch it off and clear it.
@@ -142,8 +167,9 @@ Real phone screenshots are on the way. If you have one to share, an [issue or PR
 | A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under **Settings → Grey hint text to ignore**. |
 | Dictation feels slow | Switch to **Whisper Base**. |
 | Beeps when I start and stop | Turn on **Silence microphone beeps** under *Settings → Typing*. |
-| iPhone: the keyboard says *Allow Full Access* | Settings → OpenFlow → Keyboards → **Allow Full Access**. |
-| iPhone: *Tap to dictate* does nothing | Open the OpenFlow app once, finish the setup guide, try again. |
+| iPhone: the keyboard says *Allow Full Access* | Settings → General → Keyboard → Keyboards → OpenFlow → **Allow Full Access**. |
+| iPhone: *Tap to dictate* does nothing | Open OpenFlow from the Home Screen, tap the disc, speak, tap the tick, go back. |
+| iPhone: no full stops after a pause | Say "full stop" or "comma", or speak a sentence in one go. |
 | iPhone: the app stopped opening after a week | Free Apple ID limit. Reinstall with Sideloadly or AltStore. |
 
 Anything else: [open an issue](https://github.com/PremKishore27/openflow-android/issues/new/choose).
@@ -155,6 +181,7 @@ Anything else: [open an issue](https://github.com/PremKishore27/openflow-android
 - **iPhone:** no Whisper yet (it uses Apple's recognizer), you need a computer to sideload, and iOS won't let a keyboard use the mic, so the app opens to record and you swipe back.
 - Smart formatting follows set patterns. Lists and email layout form only from phrases like the ones above, and the speech model can mishear words.
 - **iPhone:** iOS does not allow a floating bubble over other apps, or tell a keyboard which app it is in. There is no cloud AI and no "press enter" on iPhone.
+- **iPhone:** after a pause, Apple's recognizer often leaves out punctuation, so lists form less reliably. It has been checked in the Simulator, not yet on a real device.
 - Some apps with custom text boxes (games, canvas editors) ignore text typed by accessibility tools.
 - Still new: it has been tried on few phones. If something breaks, tell me.
 
@@ -209,6 +236,8 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 - [x] History, styles, snippets and the new look on iPhone (0.15)
 - [ ] Whisper on iPhone
 - [ ] More languages
+- [x] Separate step-by-step install pages and user guides for Android and iPhone
+- [ ] Test on a real iPhone and iPad
 - [ ] Real Android screenshots in this README
 - [ ] F-Droid / IzzyOnDroid listing
 

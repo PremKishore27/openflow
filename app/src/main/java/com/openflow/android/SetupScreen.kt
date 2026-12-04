@@ -78,7 +78,7 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         val name = a.applicationInfo.loadLabel(a.packageManager).toString()
         val items = listOf(
             Triple("Allow the microphone", "So OpenFlow can hear you.", { a.askMic() }),
-            Triple("Open Accessibility", "Find $name.Android may say it's a restricted setting. That's expected: come back for step 3.", { a.openAccessibility() }),
+            Triple("Open Accessibility", "Find $name. Android may say it's a restricted setting. That's expected: come back for step 3.", { a.openAccessibility() }),
             Triple("Allow restricted settings", "In App info, tap the three dots in the top corner, then Allow restricted settings.", { a.openAppInfo() }),
             Triple("Turn on OpenFlow", "Back in Accessibility, open $name and switch it on.", { a.openAccessibility() })
         )

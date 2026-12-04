@@ -1,130 +1,140 @@
 # Install OpenFlow on Android
 
-About 5 minutes. You need an Android phone running Android 8.0 or newer.
+Step by step, from download to your first dictation. About 5 minutes, plus the optional model download.
 
-**Download:** https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-Android.apk
+After installing, read the **[Android user guide](GUIDE-ANDROID.md)**. Using an iPhone or iPad? Go to [Install on iPhone](INSTALL-IPHONE.md).
+
+## Before you start
+
+- An Android phone or tablet with **Android 8.0 or newer**.
+- Internet for the download. **Wi-Fi** if you also download a speech model (160 to 661 MB).
+- These pages describe **OpenFlow 0.15 or newer**. You can check your version under **Settings → About** in the app.
+
+Menu names differ a little between phone makers (Samsung, Pixel, Xiaomi and others).
 
 ---
 
-## 1. Download the app
+## Step 1: Download the app
 
-1. Open the link above in **Chrome** on your phone.
-2. Tap **Download anyway** if Chrome warns about the file. It's the app you're installing, built from this public source code.
-3. When it finishes, tap **Open** in the download bar, or find `OpenFlow-Android.apk` in your **Downloads** folder.
+1. On your phone, open this link in **Chrome**:
+   **https://github.com/PremKishore27/openflow-android/releases/latest/download/OpenFlow-Android.apk**
+2. If Chrome warns about the file, tap **Download anyway**.
+3. When the download finishes, tap **Open**. You can also find `OpenFlow-Android.apk` in your **Downloads** folder.
 
-## 2. Allow installing from Chrome (one time)
+## Step 2: Allow installing from Chrome (one time only)
 
-Android asks you to allow this the first time.
+Android asks for this before it installs any app from outside the Play Store.
 
-1. Tap **Settings** on the prompt, or go to **Settings → Apps → Special app access → Install unknown apps**.
-2. Pick **Chrome** (or **Files** if you opened the file there).
+1. On the prompt, tap **Settings**. (Or go to **Settings → Apps → Special app access → Install unknown apps**.)
+2. Choose **Chrome**, or **Files** if you opened the download there.
 3. Switch on **Allow from this source**.
-4. Go back and tap the APK again.
+4. Go back and open the downloaded file again.
 
-## 3. Install
+## Step 3: Install
 
 1. Tap **Install**.
-2. If **Play Protect** says the app is unsafe or unrecognised, tap **Install anyway**. Play Protect does this for any app not from the Play Store.
-3. Tap **Open** when it finishes.
+2. If **Play Protect** says the app is unrecognised or unsafe, tap **More details**, then **Install anyway**. It does this for apps that don't come from the Play Store.
+3. Tap **Open**.
 
-## 4. Set up OpenFlow: 4 steps, in this order
+**You should see:** a screen called **Set up OpenFlow** with four steps.
 
-Open OpenFlow. The first time, it shows **Set up OpenFlow** with the four steps below. Each one opens the right screen for you. The step to do next is yellow; a green check shows when a step is done. You can come back to this list any time: **Settings → Setup steps**, or **Finish setup** on Home.
+## Step 4: Set up OpenFlow (four steps, in this order)
 
-### Step 1: Allow the microphone
-Tap **Allow the microphone** and choose **While using the app** (or **Allow**).
+Each step opens the right Android screen. Come back to OpenFlow after each one. The next step to do is yellow, and finished steps show a green check.
 
-### Step 2: Open Accessibility
-Tap **Open Accessibility**. Under **Installed apps** (or **Downloaded apps**), tap **OpenFlow**.
+### 4.1 Allow the microphone
+1. Tap **Allow the microphone**.
+2. Choose **While using the app** (or **Allow**).
 
-Android will say it's a **restricted setting**, or the switch will be greyed out. **This is expected.** Android blocks apps installed outside the Play Store from using accessibility until you allow it. Don't give up here: go back to OpenFlow and do step 3.
+### 4.2 Open Accessibility
+1. Tap **Open Accessibility**.
+2. Under **Installed apps** (or **Downloaded apps**), tap **OpenFlow**.
+3. Android says it is a **restricted setting**, or the switch is greyed out. **This is expected.** Go back to OpenFlow.
 
-### Step 3: Allow restricted settings
-1. Back in OpenFlow, tap **Allow restricted settings**. This opens **App info** for OpenFlow.
-2. Tap the **⋮** (three dots) in the top-right corner.
+If Android lets you switch it on straight away, do that and skip 4.3.
+
+### 4.3 Allow restricted settings
+1. Tap **Allow restricted settings**. This opens **App info** for OpenFlow.
+2. Tap **⋮** (three dots) in the top corner.
 3. Tap **Allow restricted settings** and confirm with your PIN, pattern or fingerprint.
 
-Menu names vary by phone maker (Samsung, Pixel, Xiaomi and others). If you can't find it, search Settings for **restricted** and pick the result for OpenFlow.
+No such entry in the **⋮** menu? Go back to 4.2 and tap **OpenFlow** once more. Android shows the entry only after it has blocked the switch once. If you still can't find it, search your phone's Settings for **restricted**.
 
-> If the ⋮ menu has no "Allow restricted settings" entry, go back to step 2 and tap OpenFlow once more. Android only shows the option after it has blocked the switch once.
+### 4.4 Turn on OpenFlow
+1. Tap **Turn on OpenFlow**, then tap **OpenFlow** under **Installed apps**.
+2. Switch on **Use OpenFlow** and tap **Allow**.
+3. Press back until you are in OpenFlow again.
+4. Tap **Done: start using OpenFlow**.
 
-### Step 4: Turn on OpenFlow
-1. Tap **Turn on OpenFlow**, then open **OpenFlow** under **Installed apps**.
-2. Switch **Use OpenFlow** on, and tap **Allow**.
-3. Press back. Step 4 now has a green check, and **Done: start using OpenFlow** takes you to Home.
+**You should see:** the Home tab saying **Ready**.
 
-OpenFlow uses the accessibility service only to show its bubble above your keyboard and to type your words. Nothing else is read, and password fields are skipped.
+OpenFlow uses accessibility only to show its bubble and to type your words into the box you are in. It skips password boxes.
 
-## 5. Download a speech model (recommended: much better accuracy)
+## Step 5: Download a speech model (recommended)
 
-Without this step, OpenFlow uses your phone's built-in speech recognizer. It works, but it is less accurate, and
-it usually sends your voice to Google (Settings → Speech → **Allow Google's online recognizer** switches that off;
-then only the phone's offline recognizer is used, if it has one). An on-device model is free, private and works
-offline. The top of the Settings tab always says in one sentence what leaves your phone with your current settings.
+Without a model, OpenFlow uses your phone's built-in speech recognizer. That is less accurate, and it **usually sends your voice to Google**. A model is free, works offline and keeps your voice on the phone.
 
-1. In the OpenFlow app, open the **Settings** tab. The first card is **Speech**.
-2. Pick **Whisper Small** (best accuracy, 375 MB) or **Whisper Base** (faster, 160 MB). **Parakeet TDT 0.6B**
-   (661 MB) is fast and very accurate but needs a phone with about 6 GB of memory; OpenFlow warns you first if
-   your phone has less. All three are English-only.
-3. Tap **Download …**. Use **Wi-Fi**. You can leave the screen while it downloads. The progress shows when you come back.
-4. When the model shows **Downloaded**, you're done. Home now says which model dictation uses.
+1. In OpenFlow, open the **Settings** tab. The first card is **Speech**.
+2. Choose one model:
 
-Notes:
-- The first dictation after a restart can take a few seconds longer while the model loads.
-- If dictation feels slow on an older phone, switch to **Whisper Base**.
-- If a model ever fails to load (usually not enough memory), Home shows a message with **Try again**, and
-  OpenFlow uses your phone's recognizer meanwhile.
-- You can delete the model from the same card to free the space.
+   | Model | Size | Choose it if |
+   |---|---|---|
+   | **Whisper Small** | 375 MB | You want good accuracy on most phones. Start here. |
+   | **Whisper Base** | 160 MB | Your phone is older or dictation feels slow. |
+   | **Parakeet TDT 0.6B** | 661 MB | Your phone has about 6 GB of memory or more. Fast and very accurate. |
 
-## 6. Try it
+   All three understand **English only**.
+3. Connect to **Wi-Fi**, then tap **Download …**. You can leave the screen while it downloads.
+4. Wait for **Downloaded**.
 
-1. Open **Notes** or any app with a text box.
-2. Tap the text box. The keyboard opens and the round **OpenFlow bubble** (a see-through dark disc with white sound bars) appears just above it, on the right.
-3. **Tap the bubble.** It starts listening and grows into a small bar: a grey **cancel** button, a live waveform with a timer, and a yellow **done** button.
-4. Speak. Your words show above the bar as you talk. Say "comma", "full stop" or "new line" to add punctuation.
-5. Tap the yellow **done** button. The bar draws in and a yellow ripple runs while your words are written, then they are typed where your cursor is.
+**You should see:** Home naming your model under **Speech**.
 
-Or **press and hold** the bubble, talk while you hold it, and let go to type. A short buzz tells you it is listening.
+If you want your voice never to go to Google, you can also switch off **Allow Google's online recognizer** on the same card.
 
-| To do this | Do this |
-|---|---|
-| Cancel without typing anything | Tap the grey **cancel** button (also while the yellow ripple runs) |
-| Move the bubble | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
-| Hide the bubble for an hour | Drag it down to the bottom edge of the screen and let go when the yellow note **Let go to hide for an hour** shows. Bring it back from Home: **Show it again** |
-| Put the bubble back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
-| Undo what was just typed | Tap **Typed. Tap to undo** above the bubble (shown for 6 seconds) |
-| Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs Cloud AI with your own key; the selected text and what you said go to that service) |
-| See or copy past dictations | OpenFlow app → Home → **Recent**. Tap one to copy it, or hold it to copy what the speech model heard too (with an on-device model). History stays on your phone; switch **Keep history** off to stop keeping new ones, and tap **Clear** to delete the old ones |
+## Step 6: Check that it works
+
+1. On the Home tab, tap the **Try it here** box. (Or open any notes app and tap into a note.)
+2. The keyboard opens, and the round **OpenFlow bubble** appears just above it.
+3. Tap the bubble, say "hello comma this is my first test full stop", then tap the yellow **done** button.
+
+**You should see:** "Hello, this is my first test." typed in the box. The speech model can mishear a word; that is normal.
+
+Next: **[Android user guide](GUIDE-ANDROID.md)**.
+
+---
 
 ## Updating OpenFlow
 
-1. Open the OpenFlow app, then **Settings** and scroll to **About**.
-2. Tap **Check for updates**. OpenFlow asks GitHub if a newer release exists. It sends nothing about you.
-3. If one is available, tap **Download**, then open the downloaded file and tap **Install**. It installs over the old version and keeps your settings and the Whisper model.
+1. In OpenFlow, open **Settings** and scroll to **About**.
+2. Tap **Check for updates**. OpenFlow asks GitHub whether a newer release exists.
+3. If there is one, tap **Download**, open the downloaded file and tap **Install**.
 
-**One-time exception:** versions older than 0.11 were signed with a temporary key. If you have one of those, uninstall OpenFlow before installing 0.11 or newer (your settings and the Whisper model are removed, so you download the model again). From 0.11 on, every update installs over the previous one.
+It installs over the old version and keeps your settings and speech model.
 
-## Silence the microphone beeps
+**One exception:** versions older than 0.11 were signed with a temporary key. Uninstall them first, then install the new one. Your settings and model are removed, so download the model again.
 
-Your phone's own speech recognizer beeps when it starts and stops listening. In the OpenFlow app, under **Settings → Typing**, keep **Silence microphone beeps** on. OpenFlow mutes those sounds only while you dictate and restores your volume right after. (With Whisper, there are no beeps to begin with.)
+## Check your download (optional)
 
----
+Releases are signed with one permanent key. Run this on a computer with the Android build tools:
 
-## Troubleshooting
+```bash
+apksigner verify --print-certs OpenFlow-Android.apk
+```
+
+The certificate SHA-256 should be `12:FC:F9:4B:20:B8:A9:13:83:98:B1:66:B3:7B:71:BD:D8:D2:49:7D:5E:A4:45:CC:84:2E:8E:F9:B2:37:A7:26`.
+
+## Installation problems
 
 | What you see | What to do |
 |---|---|
-| The bubble never appears | Open OpenFlow: Home says **Ready** when setup is complete, or offers **Finish setup**. If it says the bubble is hidden, tap **Show it again**. Tap into a normal text box, not a password field. |
-| "Microphone not allowed" | Do step 1 in the OpenFlow app, then try again. |
-| Words are often wrong | Do step 5: download a speech model. It is far more accurate than the built-in recognizer. Add names and unusual words in the **Words** tab. |
-| Beeps when I start and stop | Turn on **Silence microphone beeps** under Settings → Typing. |
-| A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under Settings → **Grey hint text to ignore**. |
-| Dictation is slow | Choose Whisper Base under Settings → Speech. |
-| Nothing gets typed | Open OpenFlow and check Home says **Ready**. Some apps with custom text boxes ignore the insert. |
-| The bubble is in the way | Drag it somewhere else, or drag it to the bottom edge to hide it for an hour. |
-| OpenFlow is greyed out or says "Restricted setting" | Do step 3: App info → ⋮ → Allow restricted settings. Then redo step 4. |
-| Updating to a new version | Download the new APK and tap Install. Your settings are kept. |
+| "App not installed" | If your old version is older than 0.11, uninstall it first. Otherwise check you have free storage and download the file again. |
+| OpenFlow is greyed out or says **Restricted setting** | Do step 4.3, then 4.4. |
+| No **Allow restricted settings** in the ⋮ menu | Try 4.2 once more, go back, then open the ⋮ menu again. |
+| The model download fails | Stay on Wi-Fi, free some storage, and tap **Download** again. |
+| The bubble never appears | Home should say **Ready**. If it offers **Finish setup** or **Show it again**, tap it. |
+
+Problems while using the app are covered in the [user guide](GUIDE-ANDROID.md#when-something-goes-wrong).
 
 ## Uninstall
 
-Settings → Apps → OpenFlow → Uninstall. Android also removes the overlay permission then.
+Open your phone's **Settings → Apps → OpenFlow → Uninstall**. This removes the app, its settings, history and speech models.

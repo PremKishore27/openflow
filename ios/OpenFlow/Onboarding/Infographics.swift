@@ -63,7 +63,7 @@ struct AnyAppMock: View {
                     LogoMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("OpenFlow keyboard").font(.headline)
-                        Text("Tap the mic. Speak. Done.").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Tap, speak, swipe back.").font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -117,7 +117,7 @@ struct KeyboardStepsMock: View {
                 }
                 .padding(.vertical, -6)
             }
-            Text("Full Access lets the keyboard receive your dictated text from the app. OpenFlow sends nothing over the internet.")
+            Text("Full Access lets the keyboard receive your dictated text from the app. The keyboard sends nothing over the internet.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }

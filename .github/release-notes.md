@@ -2,9 +2,12 @@
 
 - **Android bubble:** see-through and smoother, with a yellow ripple while your words are written.
 - **Smart formatting:** more spoken list patterns, and email greetings and sign-offs on their own lines.
-- **iPhone and iPad:** Home, Words and Style tabs, history, snippets, writing style, a new dictation bar and Undo.
+- **iPhone and iPad:** Home, Words and Style tabs, history, snippets, writing style, a new dictation bar and Undo. Words said before a pause are no longer lost.
+- **New guides:** separate step-by-step pages for [Android](https://github.com/PremKishore27/openflow-android/blob/main/docs/GUIDE-ANDROID.md) and [iPhone and iPad](https://github.com/PremKishore27/openflow-android/blob/main/docs/GUIDE-IPHONE.md).
 
-Known limits: lists and email layout follow set phrases, and the speech model can still mishear words. iOS does not allow a floating bubble over other apps. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow-android/blob/main/CHANGELOG.md).
+**iPhone and iPad status:** checked in Apple's Simulator, not yet on a real device.
+
+Known limits: lists and email layout follow set phrases, and the speech model can still mishear words. On iPhone, punctuation is often missing after a pause. iOS does not allow a floating bubble over other apps. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow-android/blob/main/CHANGELOG.md).
 
 ### Installing (read this first)
 

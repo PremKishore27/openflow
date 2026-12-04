@@ -14,7 +14,19 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - A see-through dictation bar with cancel, voice bars, timer and tick, and an Undo key on the keyboard.
 - History and numbers, snippets, one writing style, email layout, and the same text rules as Android.
 - Setup guide: the microphone page can be skipped, and offers Settings if you refused before.
-- Checked in the iPhone simulator; not yet run on a real iPhone, and dictation not yet tried.
+- **Fixed:** words said before a pause are no longer lost.
+- Settings asks for speech recognition as well as the microphone, and the permission message no longer promises that speech always stays on the iPhone.
+- Dictation, typing from the keyboard and Undo were checked in the iPhone simulator. Not yet run on a real iPhone.
+
+### Fixed on Android
+- A missing space in the text of setup step 2.
+
+### Guides
+- Separate step-by-step install pages and user guides for Android and for iPhone and iPad, with iPhone Simulator screenshots.
+- Two iPhone setup screens reworded: how the keyboard is described, and that it is the keyboard that sends nothing over the internet.
+
+### Known limits on iPhone
+- After a pause, punctuation is often missing, so lists form less reliably.
 
 ## 0.14.0
 
