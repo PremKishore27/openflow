@@ -40,6 +40,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private val wave get() = ui.wave
     private lateinit var params: WindowManager.LayoutParams
     private var shown = false
+    /** The bubble is fading out; its window goes when that ends. */
+    private var leaving = false
+    /** The window position and width last handed to the window manager. */
+    private var applied: Triple<Int, Int, Int>? = null
     private var dragging = false
     /** Where the finger has put the disc's centre / bottom during a drag (before any clamping to the window). */
     private var dropCx = 0f
@@ -100,7 +104,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     override fun onUnbind(intent: Intent?): Boolean {
         abort()
-        hide()
+        removeNow()
         return super.onUnbind(intent)
     }
 
@@ -127,7 +131,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         engine = null
         LocalSpeech.release()
         main.removeCallbacksAndMessages(null)
-        if (::wm.isInitialized) hide()
+        if (::wm.isInitialized) removeNow()
         super.onDestroy()
     }
 
@@ -150,9 +154,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         ui.done.setOnClickListener { finish() }
         ui.center.setOnClickListener { onTapIcon() }   // also what TalkBack triggers
         attachGestures(ui.center)
+        // The bubble needs a wider or narrower window: move it and tell the view where the disc belongs, in one go.
+        ui.onFrameChanged = { placeWindow(anchorCx, anchorBy); relayout() }
 
         params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            ui.frameWidth, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -162,11 +168,13 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             gravity = Gravity.BOTTOM or Gravity.START   // x = distance from the left, y = distance from the bottom
             x = dp(12)
             y = dp(96)
+            // The window must go where it is put at once: all movement is drawn by the view itself.
+            windowAnimations = 0
+            if (Build.VERSION.SDK_INT >= 34) setCanPlayMoveAnimation(false)
         }
-        // When the icon grows into the bar (or a note appears), keep the icon's centre where it was,
-        // also while dragging (the hide hint appears above it then).
-        root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or2, _ ->
-            if (shown && (r - l) != (or2 - ol)) { placeWindow(anchorCx, anchorBy); relayout() }
+        // A note that appears or wraps changes the height; keep the whole bubble on screen.
+        root.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+            if (shown && (b - t) != (ob - ot)) { placeWindow(anchorCx, anchorBy); relayout() }
         }
         applyState()
     }
@@ -175,21 +183,40 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.removeCallbacks(hideRunnable)
         if (!dragging) applyPosition()
         if (!shown) {
-            try { wm.addView(root, params); shown = true } catch (_: Exception) {}
+            try {
+                ui.appear(fresh = true)
+                wm.addView(root, params)
+                shown = true
+                applied = placement()
+            } catch (_: Exception) {}
         } else {
-            try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
+            if (leaving) { leaving = false; ui.appear(fresh = false) }   // wanted again while fading out
+            relayout()
         }
     }
 
+    /** Fades the bubble out, then takes its window away. */
     private fun hide() {
+        if (!shown || leaving) return
+        leaving = true
+        ui.disappear { if (leaving) removeNow() }
+    }
+
+    private fun removeNow() {
+        leaving = false
         if (shown) {
             try { wm.removeView(root) } catch (_: Exception) {}
             shown = false
         }
+        if (::ui.isInitialized) ui.settle()
     }
 
+    private fun placement() = Triple(params.x, params.y, params.width)
+
     private fun relayout() {
-        if (shown) try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
+        // Only when something moved: many accessibility events arrive while nothing about the window changes.
+        if (!shown || applied == placement()) return
+        try { wm.updateViewLayout(root, params); applied = placement() } catch (_: Exception) {}
     }
 
     // ---------- position: draggable, remembered ----------
@@ -225,15 +252,20 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         placeWindow(cx, by)
     }
 
-    /** Puts the window so the icon's centre is at [cx] and its bottom at [by], kept fully on screen. */
+    /**
+     * Puts the window so the disc's centre is at [cx] and its bottom at [by]. A wide window stays fully on
+     * screen and the disc is drawn off its middle, so the disc itself does not jump (see [BubbleLayout]).
+     */
     private fun placeWindow(cx: Float, by: Float) {
         val dm = realMetrics()
-        val w = if (root.width > 0) root.width else dp(ICON)
         val h = if (root.height > 0) root.height else dp(ICON)
-        params.x = (cx - w / 2f).toInt().coerceIn(0, maxOf(0, dm.widthPixels - w))
-        params.y = (dm.heightPixels - by).toInt().coerceIn(0, maxOf(0, dm.heightPixels - h))
-        anchorCx = params.x + w / 2f
-        anchorBy = (dm.heightPixels - params.y).toFloat()
+        val p = BubbleLayout.place(cx, ui.frameWidth, dm.widthPixels, dp(ICON))
+        anchorCx = p.anchor
+        anchorBy = by.coerceIn(dp(ICON).toFloat(), maxOf(dp(ICON), dm.heightPixels).toFloat())
+        params.width = ui.frameWidth
+        params.x = p.x
+        params.y = (dm.heightPixels - anchorBy).toInt().coerceIn(0, maxOf(0, dm.heightPixels - h))
+        ui.setAnchorShift(p.shift)
     }
 
     /**
@@ -438,7 +470,6 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.removeCallbacks(expireCopy)
         main.removeCallbacks(expireUndo)
         state = State.LISTENING
-        wave.clear()
         engine?.cancel()   // never let an older engine deliver into this dictation
         var spec = localSpec()
         var note: String? = null
@@ -467,8 +498,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (state != State.LISTENING) return
         haptic(true)
         spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0   // before any transcribing
-        state = State.WORKING
-        wave.clear()
+        state = State.WORKING   // the voice bars settle into the writing ripple
         setBubble(if (engine is LocalDictation) "Transcribing…" else "Working…")
         applyState()
         engine?.stop()
@@ -520,7 +550,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.removeCallbacks(expireCopy)
         main.postDelayed(expireCopy, COPY_OFFER_MS)
         idle(r.message, icon = Glyph.Kind.COPY)
-        if (!shown) show()
+        if (!shown || leaving) show()
     }
 
     private fun copyOffered() {
@@ -539,7 +569,6 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun idle(message: String = "", clearMs: Long = 0, icon: Glyph.Kind? = null) {
         state = State.IDLE
-        wave.clear()
         applyState()
         setBubble(message, clearMs, icon)
     }

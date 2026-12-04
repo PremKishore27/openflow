@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
@@ -53,12 +54,17 @@ object Renders {
     }
 
     /** A view on its own (the bubble), measured to fit, on a backdrop colour, with some margin. */
-    fun standalone(v: View, name: String, backdrop: Int, widthPx: Int, heightPx: Int) {
+    fun standalone(v: View, name: String, backdrop: Int, widthPx: Int, heightPx: Int, busy: Boolean = false) {
         v.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.AT_MOST))
         v.layout(0, 0, v.measuredWidth, v.measuredHeight)
         val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(backdrop)
+        if (busy) {   // lines of text behind, to judge how much shows through
+            val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B1B1F.toInt(); textSize = heightPx / 14f }
+            var y = ink.textSize
+            while (y < heightPx) { c.drawText("The quick brown fox jumps over the lazy dog", 8f, y, ink); y += ink.textSize * 1.5f }
+        }
         c.translate((widthPx - v.measuredWidth) / 2f, (heightPx - v.measuredHeight) / 2f)
         v.draw(c)
         save(bmp, name)

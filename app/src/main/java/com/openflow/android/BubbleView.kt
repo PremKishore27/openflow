@@ -1,5 +1,8 @@
 package com.openflow.android
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -7,15 +10,19 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The floating bubble's views (one overlay window). Idle: the disc. Listening: [ cancel | waveform 0:07 | done ]
- * with what you said so far above it. Working: [ cancel | disc with a running yellow arc | (space) ], so the disc
- * never moves. Above it, a small dark note for messages, undo and copy offers, and the hide hint while dragging.
- * It draws only; the service decides what happens.
+ * The floating bubble's views (one overlay window): one translucent capsule ([BubblePill]) with a note above it.
+ * Idle: the disc. Listening: the disc grows into [ cancel | waveform 0:07 | done ] with what you said so far above.
+ * Working: the bar draws in to [ cancel | ripple ] while the words are written. Then it shrinks back to the disc.
+ * It draws only; the service decides what happens and where the window sits.
+ *
+ * The window has only two widths ([frameWidth]): the disc, or a wide frame while anything else shows. All growing
+ * and shrinking is drawn inside the wide frame, so the window itself never resizes in the middle of a movement.
  */
 class BubbleView(private val ctx: Context) {
     enum class Mode { IDLE, LISTENING, WORKING }
@@ -25,38 +32,45 @@ class BubbleView(private val ctx: Context) {
 
     val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
     val note = TextView(ctx)
-    val pill = LinearLayout(ctx)
     val cancel = View(ctx)
     val done = View(ctx)
     val center = FrameLayout(ctx)
     val logo = LogoView(ctx)
     val wave = WaveformView(ctx)
     val timer = TextView(ctx)
-    private val spacer = View(ctx)
     private val waveRow = LinearLayout(ctx)
+    val pill = BubblePill(ctx, cancel, center, done, logo, waveRow)
 
     var mode = Mode.IDLE; private set
     var drag = Drag.NONE; private set
     private var message = ""
     private var messageIcon: Glyph.Kind? = null
 
+    /** The width the window must have now, in pixels. */
+    var frameWidth = dp(PillShape.DISC.toInt()); private set
+    /** Called when [frameWidth] changes: the service moves the window and calls [setAnchorShift]. */
+    var onFrameChanged: (() -> Unit)? = null
+
+    private var morph: ValueAnimator? = null
+    private var noteLeaving = false
+
     init {
         note.apply {
             setTextColor(0xFFFFFFFF.toInt())
             textSize = 14f
             maxLines = 3
-            maxWidth = dp(264)
+            maxWidth = dp(WIDE_DP)
             gravity = Gravity.CENTER_VERTICAL
             setLineSpacing(0f, 1.12f)
             setPadding(dp(14), dp(9), dp(14), dp(9))
-            background = capsule(0xF2161619.toInt(), 16)
+            background = capsule(NOTE_FILL, 16)
             compoundDrawablePadding = dp(8)
             visibility = View.GONE
             isSoundEffectsEnabled = false
         }
         root.addView(note, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(8) })
 
-        roundButton(cancel, 0xFF2E2E33.toInt(), Glyph(Glyph.Kind.CLOSE, 0xFFFFFFFF.toInt(), 2.4f))
+        roundButton(cancel, 0x33FFFFFF, Glyph(Glyph.Kind.CLOSE, 0xFFFFFFFF.toInt(), 2.4f))
         cancel.contentDescription = "Cancel, type nothing"
         roundButton(done, Palette.YELLOW, Glyph(Glyph.Kind.CHECK, 0xFF141416.toInt(), 2.6f))
         done.contentDescription = "Done, type it"
@@ -67,6 +81,7 @@ class BubbleView(private val ctx: Context) {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            maxLines = 1
             text = Bubble.elapsed(0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
@@ -77,20 +92,14 @@ class BubbleView(private val ctx: Context) {
             addView(wave, LinearLayout.LayoutParams(0, dp(24), 1f))
             addView(timer, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         }
+        logo.bare = true   // the capsule behind it is the disc
         center.apply {
             isSoundEffectsEnabled = false
             addView(logo, FrameLayout.LayoutParams(dp(ICON), dp(ICON), Gravity.CENTER))
             addView(waveRow, FrameLayout.LayoutParams(-1, -1))
         }
-        pill.apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(cancel, LinearLayout.LayoutParams(dp(ICON), dp(ICON)))
-            addView(center, LinearLayout.LayoutParams(dp(ICON), dp(ICON)))
-            addView(done, LinearLayout.LayoutParams(dp(ICON), dp(ICON)))
-            addView(spacer, LinearLayout.LayoutParams(dp(ICON), dp(ICON)))
-        }
-        root.addView(pill, LinearLayout.LayoutParams(-2, -2))
+        root.addView(pill, LinearLayout.LayoutParams(frameWidth, dp(ICON)))
+        pill.shape = PillShape.of(Mode.IDLE)
         setMode(Mode.IDLE)
     }
 
@@ -112,28 +121,64 @@ class BubbleView(private val ctx: Context) {
         setStroke(maxOf(1, dp(1) / 2), 0x29FFFFFF)
     }
 
+    private fun canMove() = root.isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()
+
     fun setMode(m: Mode) {
+        val before = mode
         mode = m
-        val listening = m == Mode.LISTENING
-        val working = m == Mode.WORKING
-        cancel.visibility = if (listening || working) View.VISIBLE else View.GONE
-        done.visibility = if (listening) View.VISIBLE else View.GONE
-        // While working, an empty space as wide as the cancel button on the other side keeps the disc in place.
-        spacer.visibility = if (working) View.INVISIBLE else View.GONE
-        logo.visibility = if (listening) View.GONE else View.VISIBLE
-        logo.working = working
-        waveRow.visibility = if (listening) View.VISIBLE else View.GONE
-        // Working: no bar behind, just the cancel button beside the disc.
-        pill.background = if (listening) capsule(0xF20B0B0F.toInt(), 24) else null
-        (center.layoutParams as LinearLayout.LayoutParams).width = if (listening) dp(140) else dp(ICON)
+        if (m == Mode.LISTENING && before != Mode.LISTENING) { wave.clear(); timer.text = Bubble.elapsed(0) }
+        // A button on its way out can't be pressed any more.
+        cancel.isEnabled = m != Mode.IDLE
+        done.isEnabled = m == Mode.LISTENING
+        if (m != Mode.IDLE) timer.visibility = if (m == Mode.LISTENING) View.VISIBLE else View.GONE
+        wave.active = m != Mode.IDLE
         center.contentDescription = when (m) {
             Mode.IDLE -> "OpenFlow: tap to dictate, or press and hold to talk"
             Mode.LISTENING -> "Listening. Tap to stop and type"
             Mode.WORKING -> "Writing your words"
         }
-        if (!listening) { wave.clear(); timer.text = Bubble.elapsed(0) }
-        center.requestLayout()
         applyLook()
+        morphTo(PillShape.of(m))
+    }
+
+    /** Grows or shrinks the capsule from how it looks now, also in the middle of an earlier movement. */
+    private fun morphTo(target: PillShape) {
+        morph?.let { it.removeAllListeners(); it.removeAllUpdateListeners(); it.cancel() }
+        morph = null
+        val from = pill.shape
+        if (from == target || !canMove()) { draw(target); updateFrame(); return }
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = MORPH_MS
+            interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+            addUpdateListener { draw(PillShape.mix(from, target, it.animatedValue as Float)) }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) { morph = null; draw(target); updateFrame() }
+            })
+        }
+        morph = animator
+        updateFrame()   // the window gets its room before anything grows
+        animator.start()
+    }
+
+    private fun draw(shape: PillShape) {
+        pill.shape = shape
+        wave.loading = shape.loading
+    }
+
+    /** A still picture part of the way from [from] to the current mode (render tests). */
+    fun freeze(from: Mode, t: Float) = draw(PillShape.mix(PillShape.of(from), PillShape.of(mode), t))
+
+    /** Pixels from the middle of the window to the disc's own spot. */
+    fun setAnchorShift(px: Float) { pill.shift = px }
+
+    private fun updateFrame() {
+        val wide = mode != Mode.IDLE || morph != null || note.visibility != View.GONE
+        val w = dp(if (wide) WIDE_DP else ICON)
+        if (w == frameWidth) return
+        frameWidth = w
+        pill.layoutParams.width = w
+        pill.requestLayout()
+        onFrameChanged?.invoke()
     }
 
     fun setElapsed(ms: Long) { timer.text = Bubble.elapsed(ms) }
@@ -158,22 +203,81 @@ class BubbleView(private val ctx: Context) {
     private fun applyNote() {
         val (text, icon, hot) = when (drag) {
             Drag.OVER_HIDE -> Triple("Let go to hide for an hour", Glyph.Kind.HIDE, true)
-            // No note while moving: it would widen the window, and the window is clamped to the screen, so the
-            // disc could not reach the edges. The yellow note shows only once the finger is over the hide strip.
+            // No note while moving: nothing but the disc follows the finger. The yellow note shows only once the
+            // finger is over the hide strip.
             Drag.MOVING -> Triple("", null, false)
             Drag.NONE -> Triple(message, messageIcon, false)
         }
+        if (text.isEmpty()) { removeNote(fade = drag != Drag.MOVING); return }
+        val wasHidden = note.visibility != View.VISIBLE
+        note.animate().cancel()
+        noteLeaving = false
         note.text = text
-        note.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
-        note.background = if (hot) capsule(Palette.YELLOW, 16) else capsule(0xF2161619.toInt(), 16)
+        note.visibility = View.VISIBLE
+        note.background = if (hot) capsule(Palette.YELLOW, 16) else capsule(NOTE_FILL, 16)
         note.setTextColor(if (hot) 0xFF141416.toInt() else 0xFFFFFFFF.toInt())
         if (icon != null) {
             val g = Glyph(icon, if (hot) 0xFF141416.toInt() else Palette.YELLOW, 2.2f).apply { setBounds(0, 0, dp(18), dp(18)) }
             note.setCompoundDrawables(g, null, null, null)
         } else note.setCompoundDrawables(null, null, null, null)
+        if (wasHidden && canMove()) {
+            note.alpha = 0f
+            note.translationY = dp(6).toFloat()
+            note.animate().alpha(1f).translationY(0f).setDuration(NOTE_MS).start()
+        } else if (!wasHidden && note.alpha < 1f) {
+            note.animate().alpha(1f).translationY(0f).setDuration(NOTE_MS).start()
+        } else { note.alpha = 1f; note.translationY = 0f }
+        updateFrame()
+    }
+
+    private fun removeNote(fade: Boolean) {
+        if (note.visibility == View.GONE) return
+        if (fade && canMove()) {
+            if (noteLeaving) return
+            noteLeaving = true
+            note.animate().alpha(0f).translationY(dp(4).toFloat()).setDuration(NOTE_MS)
+                .withEndAction { noteGone() }.start()
+        } else {
+            note.animate().cancel()
+            noteGone()
+        }
+    }
+
+    private fun noteGone() {
+        noteLeaving = false
+        note.visibility = View.GONE
+        updateFrame()
+    }
+
+    /** Fades and grows in, from wherever a fade-out had got to. */
+    fun appear(fresh: Boolean) {
+        root.animate().cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) { settle(); return }
+        if (fresh) { root.alpha = 0f; root.scaleX = 0.8f; root.scaleY = 0.8f }
+        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(APPEAR_MS).withEndAction(null).start()
+    }
+
+    /** Fades and shrinks away, then [gone]. */
+    fun disappear(gone: () -> Unit) {
+        root.animate().cancel()
+        if (!canMove()) { gone(); return }
+        root.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setDuration(APPEAR_MS).withEndAction { gone() }.start()
+    }
+
+    fun settle() {
+        root.animate().cancel()
+        root.alpha = 1f
+        root.scaleX = 1f
+        root.scaleY = 1f
     }
 
     companion object {
         const val ICON = 48
+        /** The window's width while the bar or a note shows. */
+        const val WIDE_DP = 264
+        private const val NOTE_FILL = 0xD9161619.toInt()
+        private const val MORPH_MS = 280L
+        private const val NOTE_MS = 150L
+        private const val APPEAR_MS = 170L
     }
 }
