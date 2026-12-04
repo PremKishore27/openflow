@@ -27,12 +27,12 @@ Open an issue with the *Feature request* template. Say what you were trying to d
 
 **iPhone and iPad:** a Mac with Xcode 26. Edit `ios/project.yml`, run `xcodegen generate`, open `ios/OpenFlow.xcodeproj`.
 
-GitHub Actions builds both on every push and pull request. A pull request needs a green build.
+GitHub Actions builds both on pushes to `main` and on version tags.
 
 ## Code guidelines
 
 - **Keep logic out of views.** Cleanup, capitals/spacing, update checks and model handling are plain code with unit tests. Views only draw and call them.
-- **Keep Android and iPhone in sync.** `Cleanup` and `ContextFit` exist in Kotlin and Swift and should behave the same; port changes to both. (Android's cleanup moved ahead in 0.14; porting it to Swift is open work.)
+- **Keep Android and iPhone in sync.** The text rules (`Cleanup`, `Formatting`, `Layout`, `Styles`, `ContextFit`) exist in Kotlin and in Swift under `ios/Shared` and should behave the same; port changes to both. Add examples to `shared-tests/formatting-cases.tsv`; on a Mac, `bash scripts/check-swift.sh` checks the Swift side.
 - **Privacy first.** The accessibility service reads only the focused text box and never password fields. No analytics, trackers or accounts.
 - **No new libraries without a good reason.** sherpa-onnx is the one exception, for on-device speech. Open an issue to discuss before adding another.
 - **Never commit** signing keys, model files, API keys or the downloaded `app/libs` folder.

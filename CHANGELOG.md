@@ -2,6 +2,19 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow-android/releases) page.
 
+## 0.15.0 (not released yet)
+
+### Android
+- **Bubble:** see-through, and it grows and shrinks in one movement instead of jumping. It fades in and out, and a yellow ripple shows while your words are written.
+- **Smart formatting:** "first, … then, … finally, …" and "step one" lists; lists from "I need three things: …", "the following …" and "shopping list: …"; greeting and sign-off on their own lines in email.
+- **Changed:** list items no longer end with a full stop, a sentence that announces a list ends with a colon, and a leading "So," before a list is dropped.
+
+### iPhone and iPad
+- Home, Words, Style and Settings tabs in the new look.
+- A see-through dictation bar with cancel, voice bars, timer and tick, and an Undo key on the keyboard.
+- History and numbers, snippets, one writing style, email layout, and the same text rules as Android.
+- Not yet run on an iPhone.
+
 ## 0.14.0
 
 A new look and new features on Android. The iPhone and iPad app has the new version number but no other changes.

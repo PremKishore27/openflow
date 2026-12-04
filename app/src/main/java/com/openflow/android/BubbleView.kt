@@ -265,6 +265,8 @@ class BubbleView(private val ctx: Context) {
     }
 
     fun settle() {
+        // A note fading when the window went would never finish: finish it here.
+        if (noteLeaving) { note.animate().cancel(); noteGone() }
         root.animate().cancel()
         root.alpha = 1f
         root.scaleX = 1f

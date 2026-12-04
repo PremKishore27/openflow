@@ -11,8 +11,8 @@ android {
         applicationId = "com.openflow.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.14"
+        versionCode = 15
+        versionName = "0.15"
         manifestPlaceholders["appLabel"] = "OpenFlow"
         // Whisper on-device is only practical on 64-bit phones, which keeps the APK smaller too.
         ndk { abiFilters += "arm64-v8a" }

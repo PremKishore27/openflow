@@ -79,16 +79,16 @@ Notes:
 ## 6. Try it
 
 1. Open **Notes** or any app with a text box.
-2. Tap the text box. The keyboard opens and the round **OpenFlow bubble** (a dark disc with white sound bars) appears just above it, on the right.
+2. Tap the text box. The keyboard opens and the round **OpenFlow bubble** (a see-through dark disc with white sound bars) appears just above it, on the right.
 3. **Tap the bubble.** It starts listening and grows into a small bar: a grey **cancel** button, a live waveform with a timer, and a yellow **done** button.
 4. Speak. Your words show above the bar as you talk. Say "comma", "full stop" or "new line" to add punctuation.
-5. Tap the yellow **done** button. A yellow ring runs round the disc while your words are written, then they are typed where your cursor is.
+5. Tap the yellow **done** button. The bar draws in and a yellow ripple runs while your words are written, then they are typed where your cursor is.
 
 Or **press and hold** the bubble, talk while you hold it, and let go to type. A short buzz tells you it is listening.
 
 | To do this | Do this |
 |---|---|
-| Cancel without typing anything | Tap the grey **cancel** button (also while the yellow ring runs) |
+| Cancel without typing anything | Tap the grey **cancel** button (also while the yellow ripple runs) |
 | Move the bubble | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
 | Hide the bubble for an hour | Drag it down to the bottom edge of the screen and let go when the yellow note **Let go to hide for an hour** shows. Bring it back from Home: **Show it again** |
 | Put the bubble back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |

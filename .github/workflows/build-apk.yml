@@ -64,6 +64,8 @@ jobs:
     needs: android
     steps:
       - uses: actions/checkout@v4
+      - name: Check the shared text rules
+        run: bash scripts/check-swift.sh
       - name: Build unsigned app
         run: |
           xcodebuild -project ios/OpenFlow.xcodeproj -scheme OpenFlow \

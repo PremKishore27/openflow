@@ -1,13 +1,10 @@
-### New in 0.14 (Android)
+### New in 0.15
 
-- **New design:** Home, Words, Style and Settings tabs, a first-run setup screen, light and dark.
-- **Bubble:** tap to talk or hold to talk, live text and a timer, drag it to the bottom edge to hide it for an hour.
-- **Speech:** NVIDIA Parakeet as a third on-device model (661 MB, wants about 6 GB of memory).
-- **Text:** numbered lists when you say "one, … two, …" or "first, … second, …", simple self-corrections, writing styles per kind of app, your own vocabulary words.
-- **History and numbers**, kept on your phone. Optional **Groq** cloud features with your own key, off by default.
-- **Fixed:** late text can no longer land in a different box or a password box.
+- **Android bubble:** see-through and smoother, with a yellow ripple while your words are written.
+- **Smart formatting:** more spoken list patterns, and email greetings and sign-offs on their own lines.
+- **iPhone and iPad:** Home, Words and Style tabs, history, snippets, writing style, a new dictation bar and Undo.
 
-Known limits: lists only form from the spoken patterns above, and the speech model can still mishear words. The iPhone and iPad app has no new features in 0.14. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow-android/blob/main/CHANGELOG.md).
+Known limits: lists and email layout follow set phrases, and the speech model can still mishear words. iOS does not allow a floating bubble over other apps. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow-android/blob/main/CHANGELOG.md).
 
 ### Installing (read this first)
 

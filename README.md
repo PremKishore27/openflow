@@ -17,7 +17,7 @@
 
 Welcome in 👋 OpenFlow turns your voice into clean text in **any app**, and your messy "um, meet at 3, no wait, 4" into *"Meet at 4."*
 
-- 🎙️ **One tap (Android).** A tiny floating bubble sits above your keyboard. Tap it, talk, tap ✓. Or hold it, talk, let go. Your words land where your cursor is. On iPhone and iPad you use the OpenFlow keyboard.
+- 🎙️ **One tap (Android).** A tiny see-through bubble sits above your keyboard. Tap it, talk, tap ✓. Or hold it, talk, let go. Your words land where your cursor is. On iPhone and iPad you use the OpenFlow keyboard, which opens the app to record.
 - 🧠 **Speech models on your Android phone.** Download a free model once. After that, dictation works offline and, unless you switch on a cloud option, your voice never leaves the device.
 - 🔒 **Yours.** No account, no ads, no tracking, no subscription. Open source (MIT).
 
@@ -63,16 +63,16 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 
 | To do this | Android | iPhone / iPad |
 |---|---|---|
-| Dictate | Tap the bubble, talk, tap **✓**. Or press and hold it, talk, let go | Switch to the OpenFlow keyboard, tap **🎙 Tap to dictate**, talk, tap stop, swipe back |
-| Cancel | Tap **✕** | Swipe back without inserting |
+| Dictate | Tap the bubble, talk, tap **✓**. Or press and hold it, talk, let go | Switch to the OpenFlow keyboard, tap **Tap to dictate**, talk, tap the yellow tick, swipe back |
+| Cancel | Tap **✕** | Tap **✕** |
 | Move the bubble | Drag it anywhere. It remembers the spot (one for keyboard open, one for closed) | n/a |
 | Hide it for an hour | Drag it down to the bottom edge. **Show it again** on the app's Home tab brings it back | n/a |
-| Undo | Tap **Typed. Tap to undo** for 6 seconds after typing | Delete as usual |
+| Undo | Tap **Typed. Tap to undo** for 6 seconds after typing | Tap **Undo** on the OpenFlow keyboard |
 | Rewrite selected text | Select text, tap the bubble, say "make this more formal" (needs a Groq or Anthropic key of your own) | n/a |
 
 ## Screenshots
 
-**Android, new in 0.14** (drawn by the app's own code on a computer with made-up sample data, not phone screenshots):
+**Android** (drawn by the app's own code on a computer with made-up sample data, not phone screenshots):
 
 <table>
 <tr>
@@ -81,15 +81,20 @@ With a free Apple ID the app expires after 7 days. Reinstall it the same way to 
 <td width="33%"><img src="docs/assets/android-settings.png" alt="Settings tab in dark mode: what leaves the phone, and the choice of speech model"></td>
 </tr>
 <tr>
-<td><img src="docs/assets/android-bubble-idle.png" alt="The floating bubble: a dark disc with five white sound bars"></td>
-<td><img src="docs/assets/android-bubble-listening.png" alt="Listening: live text, cancel button, waveform, timer and yellow done button"></td>
+<td><img src="docs/assets/android-bubble-idle.png" alt="The floating bubble: a see-through dark disc with five white sound bars, over text"></td>
+<td><img src="docs/assets/android-bubble-listening.png" alt="Listening: live text above a see-through bar with cancel button, waveform, timer and yellow done button"></td>
 <td><img src="docs/assets/android-bubble-undo.png" alt="After typing: a note offering to undo"></td>
+</tr>
+<tr>
+<td><img src="docs/assets/android-bubble-writing.png" alt="Writing: a see-through bar with a cancel button and a yellow ripple"></td>
+<td></td>
+<td></td>
 </tr>
 </table>
 
 Real phone screenshots are on the way. If you have one to share, an [issue or PR](CONTRIBUTING.md) is welcome.
 
-**iPhone setup guide** (previews drawn by the app's own code on a Mac, not phone screenshots):
+**iPhone setup guide** (older previews drawn by the app's own code on a Mac, not phone screenshots; the colours have changed since):
 
 <table>
 <tr>
@@ -103,24 +108,25 @@ Real phone screenshots are on the way. If you have one to share, an [issue or PR
 
 | | Feature | Details |
 |---|---|---|
-| 🎙️ | **Floating bubble (Android)** | Tap to talk hands-free, or hold to talk. Live text, a timer, cancel and done. |
+| 🎙️ | **Floating bubble (Android)** | See-through and animated. Tap to talk hands-free, or hold to talk. Live text, a timer, cancel and done, and a moving ripple while your words are written. |
 | 🧠 | **On-device speech (Android)** | English Whisper Small or Base, or NVIDIA's Parakeet TDT 0.6B (661 MB, wants about 6 GB of memory). Free and offline. Text appears while you pause; up to 28 seconds is heard once more in one go at the end. Falls back to the phone's recognizer until you download one. |
-| 🧹 | **Clean text** | Both apps tidy punctuation and capitals, remove fillers and stutters, follow "no wait" and "scratch that", and take "comma" or "new line". Android also follows "at 4, actually 3", makes numbered lists when you say "one, … two, …" or "first, … second, …", takes "bullet point", and can "press enter". |
+| 🧹 | **Clean text** | Both apps tidy punctuation and capitals, remove fillers and stutters, follow "no wait", "at 4, actually 3" and "scratch that", and take "comma", "new line" or "bullet point". Android can also "press enter". |
+| 📋 | **Smart layout** | Numbered lists from "one, … two, …", "first, … then, … finally, …" or "step one". Lists from "I need three things: …", "the following …" or "shopping list: …". In email, the greeting and the sign-off go on their own lines. |
 | 🔤 | **Smart capitals and spacing** (Android and iPhone) | Reads the text before your cursor so a continuation starts in lower case with the right spacing. |
-| 📖 | **Your words** | A dictionary on both apps fixes how names are written. Android also has snippets: say "my email" to insert your address. |
-| 🎭 | **Writing styles (Android)** | Formal, casual or very casual for personal messages, work messages, email and everything else, with per-app overrides. |
-| 🏠 | **Home (Android)** | Past dictations (kept on your phone, can be switched off), words dictated, speaking speed, time saved and day streak. |
+| 📖 | **Your words** | A dictionary fixes how names are written, and snippets turn "my email" into your address. |
+| 🎭 | **Writing styles** | Formal, casual or very casual. Android picks by kind of app, with per-app overrides. On iPhone you choose one style. |
+| 🏠 | **Home** | Past dictations (kept on your phone, can be switched off), words dictated, speaking speed, time saved and day streak. |
 | ✨ | **Optional cloud AI** | Off by default. Bring your own free-tier [Groq](https://console.groq.com) key (polish, voice edits, cloud transcription; Groq's limits apply) or an Anthropic key (polish and voice edits). |
 | 🔕 | **Silent mode (Android)** | One switch mutes the phone recognizer's start and stop beeps, then restores your volume. |
 | 🔄 | **Update check** | *Check for updates* (under *About*) asks GitHub for the newest release. |
-| 🍎 | **iPhone keyboard and setup guide** | A guided setup like Wispr Flow's, plus a big mic key. Uses Apple's recognizer for now. |
+| 🍎 | **iPhone keyboard and setup guide** | A guided setup, a see-through dictation bar with cancel and tick, and an Undo key. Uses Apple's recognizer. |
 
 ## Privacy (fr, we don't want your data)
 
 - 🎙️ **With a model downloaded and in use, and cloud AI off, your voice never leaves your Android phone.** Without a model (or if it fails to load), Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
 - ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
 - 👀 **The accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
-- 🗂️ **History** of your own dictations (the typed text and what the speech model heard) is kept on the phone (newest 200). You can switch it off and clear it.
+- 🗂️ **History** of your own dictations (the typed text and what the speech model heard) is kept on the phone or iPhone (newest 200). You can switch it off and clear it.
 - 🌐 **The only network calls:** model downloads from Hugging Face, an anonymous *Check for updates* request to GitHub, and Groq or Anthropic if you turn them on.
 - 🚫 **No accounts, no ads, no analytics.** Your API keys and settings stay in the app's private storage.
 - 🔑 **Verify your download:** Android releases are signed with one permanent key. The certificate SHA-256 is `12:FC:F9:4B:20:B8:A9:13:83:98:B1:66:B3:7B:71:BD:D8:D2:49:7D:5E:A4:45:CC:84:2E:8E:F9:B2:37:A7:26`. Check with `apksigner verify --print-certs OpenFlow-Android.apk`.
@@ -147,7 +153,8 @@ Anything else: [open an issue](https://github.com/PremKishore27/openflow-android
 - **English only** for now. On-device models need a 64-bit Android phone and a one-time 160–661 MB download.
 - On-device text appears a piece at a time, at your pauses, and is typed after you tap ✓.
 - **iPhone:** no Whisper yet (it uses Apple's recognizer), you need a computer to sideload, and iOS won't let a keyboard use the mic, so the app opens to record and you swipe back.
-- Smart formatting is basic. Lists form only from the spoken patterns above, and the speech model can mishear words.
+- Smart formatting follows set patterns. Lists and email layout form only from phrases like the ones above, and the speech model can mishear words.
+- **iPhone:** iOS does not allow a floating bubble over other apps, or tell a keyboard which app it is in. There is no cloud AI and no "press enter" on iPhone.
 - Some apps with custom text boxes (games, canvas editors) ignore text typed by accessibility tools.
 - Still new: it has been tried on few phones. If something breaks, tell me.
 
@@ -178,9 +185,9 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 
 | File | Role |
 |---|---|
-| `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble: tap, hold, drag; writes text into the focused field |
+| `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble (drawn by `BubblePill.kt`, movement rules in `BubbleMotion.kt`): tap, hold, drag; writes text into the focused field |
 | `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `TranscriptQueue.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
-| `Cleanup.kt` · `Formatting.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, styles and capitals/spacing (an older version is ported to Swift for iPhone) |
+| `Cleanup.kt` · `Formatting.kt` · `Layout.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, email layout, styles and capitals/spacing (matched in Swift under `ios/Shared`, checked by the same examples in `shared-tests/`) |
 | `Llm.kt` · `CloudAi.kt` · `Privacy.kt` | Optional Groq or Anthropic features, and the sentence saying what leaves the phone |
 | `History.kt` · `Stats.kt` · `Updates.kt` | On-phone history and numbers; update check against GitHub releases |
 | `SettingsActivity.kt` · `*Screen.kt` · `Kit.kt` · `Prefs.kt` | The app's tabs and setup screen, shared view parts, stored settings |
@@ -198,8 +205,8 @@ Pushes to `main` build both apps on GitHub Actions. Version tags (`v*`) publish 
 - [x] Minimal monochrome icon
 - [x] New Android design, hold to talk, history, writing styles (0.14)
 - [x] Parakeet speech model and optional Groq features on Android (0.14)
-- [ ] Better smart formatting
-- [ ] Bring the 0.14 features to iPhone
+- [x] Smoother see-through bubble and better smart formatting (0.15)
+- [x] History, styles, snippets and the new look on iPhone (0.15)
 - [ ] Whisper on iPhone
 - [ ] More languages
 - [ ] Real Android screenshots in this README

@@ -86,17 +86,23 @@ The first time you open OpenFlow, a short guide walks you through everything. It
 3. **Add the OpenFlow keyboard.** Tap **Open Settings**. In **OpenFlow → Keyboards**, switch on **OpenFlow**, then switch on **Allow Full Access**. Come back to the app. A green ✓ shows when the keyboard has been added.
    - Full Access lets the keyboard receive your dictated text from the app. OpenFlow doesn't send anything over the internet.
 4. **Allow the microphone.** Tap **Allow microphone**, then allow speech recognition too. Speech is recognised on the iPhone when iOS allows it.
-5. **Try it.** Tap the text box, then tap and hold the **globe** key and choose **OpenFlow**. Tap **🎙 Tap to dictate**. OpenFlow opens and starts listening.
+5. **Try it.** Tap the text box, then tap and hold the **globe** key and choose **OpenFlow**. Tap **Tap to dictate**. OpenFlow opens and starts listening.
 
 ## Dictate in any app
 
 1. Open any app with a text box, like Notes or Messages, and tap the box.
 2. Tap and hold the **globe** key and choose **OpenFlow**.
-3. Tap **🎙 Tap to dictate**. The OpenFlow app opens and starts listening straight away.
-4. Speak. Tap the red button when you're done.
+3. Tap **Tap to dictate**. The OpenFlow app opens and starts listening straight away.
+4. Speak. Tap the yellow tick when you're done, or **✕** to throw it away.
 5. Swipe back to your app, or tap **‹ back** at the top left of the status bar. The keyboard inserts your text.
 
-iOS doesn't let keyboards use the microphone, so recording happens in the OpenFlow app. That is why the app opens, and why Wispr Flow's keyboard does the same in other apps. Your text is inserted after you come back, within two minutes.
+iOS doesn't let keyboards use the microphone, so recording happens in the OpenFlow app. That is why the app opens, and why Wispr Flow's keyboard does the same in other apps. Your text is inserted after you come back, within two minutes. If it's not what you wanted, tap **Undo** on the keyboard.
+
+## In the app
+
+- **Home:** a dictation button to try, your numbers, and past dictations (kept on the iPhone; switch **Keep history** off or clear it).
+- **Words:** your dictionary and snippets.
+- **Style:** one writing style, and **Lay out as email**.
 
 ## Updating OpenFlow
 
@@ -114,7 +120,7 @@ With a free Apple ID, reinstalling also refreshes the 7-day limit.
 |---|---|
 | The keyboard says "Turn on Allow Full Access" | Settings → OpenFlow → Keyboards → Allow Full Access. |
 | Tap to dictate does nothing | Open the OpenFlow app once from the Home Screen, finish the setup guide, then try again. |
-| Nothing is inserted | Make sure you tapped stop in OpenFlow, then go back to the app. Text is kept for two minutes. |
+| Nothing is inserted | Make sure you tapped the yellow tick in OpenFlow, then go back to the app. Text is kept for two minutes. |
 | The app stops opening after a week | You're on a free Apple ID. Press Run in Xcode again. |
 | Some banking apps show no keyboard | Apple blocks third-party keyboards in some secure fields. Use the OpenFlow app and copy the text. |
 

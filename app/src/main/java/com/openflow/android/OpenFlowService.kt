@@ -390,7 +390,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         relayout()
     }
 
-    /** Idle: the disc. Listening: [ cancel | waveform 0:07 | done ]. Working: [ cancel | disc with arc | space ]. */
+    /** Idle: the disc. Listening: [ cancel | waveform 0:07 | done ]. Working: [ cancel | ripple ]. */
     private fun applyState() {
         ui.setMode(when (state) {
             State.IDLE -> BubbleView.Mode.IDLE
