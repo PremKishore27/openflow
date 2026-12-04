@@ -369,6 +369,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
 
     private fun refresh() {
         if (state != State.IDLE) { if (shown) show(); return }
+        if (Bubble.hiddenNow(prefs.bubbleHiddenUntil, System.currentTimeMillis()) && !holding()) {
+            main.removeCallbacks(hideRunnable)
+            hide()   // hidden for an hour by the user; Home has "Show it again"
+            return
+        }
         val node = findEditable()
         if (node != null) {
             target = node

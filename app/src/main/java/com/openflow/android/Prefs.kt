@@ -140,6 +140,11 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("pressEnter", false)
         set(v) { sp.edit().putBoolean("pressEnter", v).apply() }
 
+    /** The bubble stays hidden until this time (ms since 1970); 0 = shown. Set by dropping it on "Hide". */
+    var bubbleHiddenUntil: Long
+        get() = sp.getLong("bubbleHiddenUntil", 0L)
+        set(v) { sp.edit().putLong("bubbleHiddenUntil", v).apply() }
+
     /** Where you left the floating icon, as fractions of the screen (centre x, bottom y). One per keyboard state. */
     fun overlayPos(keyboardOpen: Boolean): Pair<Float, Float>? {
         val k = if (keyboardOpen) "ime" else "free"

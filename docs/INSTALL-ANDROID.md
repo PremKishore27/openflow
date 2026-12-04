@@ -29,18 +29,18 @@ Android asks you to allow this the first time.
 
 ## 4. Set up OpenFlow: 4 steps, in this order
 
-Open OpenFlow. The **Set up** card lists the four steps below. Each one opens the right screen for you. The green ✓ on the app tells you when a step is done.
+Open OpenFlow. The first time, it shows **Set up OpenFlow** with the four steps below. Each one opens the right screen for you. The step to do next is yellow; a green check shows when a step is done. You can come back to this list any time: **Settings → Setup steps**, or **Finish setup** on Home.
 
 ### Step 1: Allow the microphone
-Tap **1. Allow the microphone** and choose **While using the app** (or **Allow**).
+Tap **Allow the microphone** and choose **While using the app** (or **Allow**).
 
 ### Step 2: Open Accessibility
-Tap **2. Open Accessibility**. Under **Installed apps** (or **Downloaded apps**), tap **OpenFlow**.
+Tap **Open Accessibility**. Under **Installed apps** (or **Downloaded apps**), tap **OpenFlow**.
 
 Android will say it's a **restricted setting**, or the switch will be greyed out. **This is expected.** Android blocks apps installed outside the Play Store from using accessibility until you allow it. Don't give up here: go back to OpenFlow and do step 3.
 
 ### Step 3: Allow restricted settings
-1. Back in OpenFlow, tap **3. Allow restricted settings**. This opens **App info** for OpenFlow.
+1. Back in OpenFlow, tap **Allow restricted settings**. This opens **App info** for OpenFlow.
 2. Tap the **⋮** (three dots) in the top-right corner.
 3. Tap **Allow restricted settings** and confirm with your PIN, pattern or fingerprint.
 
@@ -48,29 +48,31 @@ Menu names vary by phone maker (Samsung, Pixel, Xiaomi and others). If you can't
 
 > If the ⋮ menu has no "Allow restricted settings" entry, go back to step 2 and tap OpenFlow once more. Android only shows the option after it has blocked the switch once.
 
-### Step 4: Turn on the overlay
-1. Tap **4. Turn on the overlay**, then open **OpenFlow** under **Installed apps**.
+### Step 4: Turn on OpenFlow
+1. Tap **Turn on OpenFlow**, then open **OpenFlow** under **Installed apps**.
 2. Switch **Use OpenFlow** on, and tap **Allow**.
-3. Press back. Step 4 on the OpenFlow screen now shows **✓ On**.
+3. Press back. Step 4 now has a green check, and **Done: start using OpenFlow** takes you to Home.
 
-OpenFlow uses the accessibility service only to show its icon above your keyboard and to type your words. Nothing else is read, and password fields are skipped.
+OpenFlow uses the accessibility service only to show its bubble above your keyboard and to type your words. Nothing else is read, and password fields are skipped.
 
-## 5. Download the Whisper model (recommended: much better accuracy)
+## 5. Download a speech model (recommended: much better accuracy)
 
-Without this step, OpenFlow uses your phone's built-in speech recognizer. It works, but it is less accurate. The
-on-device **Whisper** model is the same kind of engine behind the best dictation apps. It is free, private and
-works offline.
+Without this step, OpenFlow uses your phone's built-in speech recognizer. It works, but it is less accurate. An
+on-device model is free, private and works offline.
 
-1. In the OpenFlow app, scroll to **Speech recognition**.
-2. Pick **Whisper Small** (best accuracy, 375 MB) or **Whisper Base** (faster, 160 MB). Both are English-only.
-3. Tap **Download**. Use **Wi-Fi**. You can leave the screen while it downloads. The progress shows when you come back.
-4. When it says **✓ is ready**, you're done. Dictation now uses Whisper, with no internet needed.
+1. In the OpenFlow app, open the **Settings** tab. The first card is **Speech**.
+2. Pick **Whisper Small** (best accuracy, 375 MB) or **Whisper Base** (faster, 160 MB). **Parakeet TDT 0.6B**
+   (661 MB) is fast and very accurate but needs a phone with about 6 GB of memory; OpenFlow warns you first if
+   your phone has less. All three are English-only.
+3. Tap **Download …**. Use **Wi-Fi**. You can leave the screen while it downloads. The progress shows when you come back.
+4. When the model shows **Downloaded**, you're done. Home now says which model dictation uses.
 
 Notes:
-- Whisper transcribes after you tap ✓, so you won't see your words appear while you speak. The waveform shows you're being heard.
 - The first dictation after a restart can take a few seconds longer while the model loads.
 - If dictation feels slow on an older phone, switch to **Whisper Base**.
-- You can delete the model from the same screen to free the space.
+- If a model ever fails to load (usually not enough memory), Home shows a message with **Try again**, and
+  OpenFlow uses your phone's recognizer meanwhile.
+- You can delete the model from the same card to free the space.
 
 ## 6. Try it
 
@@ -84,13 +86,13 @@ Notes:
 |---|---|
 | Cancel without typing anything | Tap **✕** |
 | Move the icon | Drag it anywhere. It stays where you leave it (one spot with the keyboard open, one with it closed) |
-| Put the icon back by the keyboard | OpenFlow app → Behaviour → **Reset icon position** |
+| Put the icon back by the keyboard | OpenFlow app → Settings → Bubble → **Put the bubble back by the keyboard** |
 | Undo what was just typed | Tap **↶ Tap to undo** above the icon (shown for 6 seconds) |
 | Rewrite selected text | Select text, tap the icon, say "make this more formal" (needs an API key) |
 
 ## Updating OpenFlow
 
-1. Open the OpenFlow app and scroll to **About**.
+1. Open the OpenFlow app, then **Settings** and scroll to **About**.
 2. Tap **Check for updates**. OpenFlow asks GitHub if a newer release exists. It sends nothing about you.
 3. If one is available, tap **Download**, then open the downloaded file and tap **Install**. It installs over the old version and keeps your settings and the Whisper model.
 
@@ -98,7 +100,7 @@ Notes:
 
 ## Silence the microphone beeps
 
-Your phone's own speech recognizer beeps when it starts and stops listening. In the OpenFlow app, under **Behaviour**, keep **Silence microphone beeps** on. OpenFlow mutes those sounds only while you dictate and restores your volume right after. (With Whisper, there are no beeps to begin with.)
+Your phone's own speech recognizer beeps when it starts and stops listening. In the OpenFlow app, under **Settings → Typing**, keep **Silence microphone beeps** on. OpenFlow mutes those sounds only while you dictate and restores your volume right after. (With Whisper, there are no beeps to begin with.)
 
 ---
 
@@ -106,13 +108,13 @@ Your phone's own speech recognizer beeps when it starts and stops listening. In 
 
 | What you see | What to do |
 |---|---|
-| The icon never appears | Check that step 4 shows ✓ On. Tap into a normal text box, not a password field. |
+| The bubble never appears | Open OpenFlow: Home says **Ready** when setup is complete, or offers **Finish setup**. If it says the bubble is hidden, tap **Show it again**. Tap into a normal text box, not a password field. |
 | "Microphone not allowed" | Do step 1 in the OpenFlow app, then try again. |
-| Words are often wrong | Do step 5: download the Whisper model. It is far more accurate than the built-in recognizer. |
-| Beeps when I start and stop | Turn on **Silence microphone beeps** under Behaviour. |
-| A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under **Placeholder text to ignore** in the OpenFlow app. |
-| Whisper is slow | Choose Whisper Base in the Speech recognition section. |
-| Nothing gets typed | Open the OpenFlow screen and check both rows show ✓. Some apps with custom text boxes ignore the insert. |
+| Words are often wrong | Do step 5: download a speech model. It is far more accurate than the built-in recognizer. Add names and unusual words in the **Words** tab. |
+| Beeps when I start and stop | Turn on **Silence microphone beeps** under Settings → Typing. |
+| A word like "Message" appears before my text (WhatsApp, etc.) | Update to 0.13 or newer. If another app shows a different grey hint, add it under Settings → **Grey hint text to ignore**. |
+| Dictation is slow | Choose Whisper Base under Settings → Speech. |
+| Nothing gets typed | Open OpenFlow and check Home says **Ready**. Some apps with custom text boxes ignore the insert. |
 | The icon is in the way | Hide the keyboard and show it again so the icon moves above it. |
 | OpenFlow is greyed out or says "Restricted setting" | Do step 3: App info → ⋮ → Allow restricted settings. Then redo step 4. |
 | Updating to a new version | Download the new APK and tap Install. Your settings are kept. |

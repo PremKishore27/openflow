@@ -45,6 +45,16 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // Robolectric (tests only) needs the app's resources to draw the screens for the render tests.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Renders go under app/build/renders; `gradle copyRenders` copies them to night/renders when that exists.
+            it.systemProperty("openflow.renders", layout.buildDirectory.dir("renders").get().asFile.absolutePath)
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.maxHeapSize = "2g"
+        }
+    }
 }
 
 dependencies {
@@ -53,6 +63,17 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests (Android's copy is only a stub there). Test-only, not in the app.
     testImplementation("org.json:json:20240303")
+    // Draws every screen to PNG in JVM tests (render tests). Test-only, not in the app.
+    testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+// Copies the PNGs written by the render tests to night/renders (only if that folder's parent exists locally).
+tasks.register<Copy>("copyRenders") {
+    description = "Copies render-test PNGs from app/build/renders to night/renders."
+    val night = rootProject.file("night")
+    onlyIf { night.isDirectory }
+    from(layout.buildDirectory.dir("renders"))
+    into(File(night, "renders"))
 }
 
 val fetchSherpaOnnx = tasks.register<Exec>("fetchSherpaOnnx") {

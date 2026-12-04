@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light: sleeve white ground, ink controls. Screens draw their own colours; this sets dialogs, cursor and bars. -->
+    <style name="OpenFlow" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#141416</item>
+        <item name="android:colorPrimary">#F2C230</item>
+        <item name="android:colorPrimaryDark">#F2C230</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="ground">#F1F1EE</color>
+    <color name="surface">#FFFFFF</color>
+</resources>

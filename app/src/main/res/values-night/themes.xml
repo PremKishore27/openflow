@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark: the record itself. Yellow controls on vinyl black. -->
+    <style name="OpenFlow" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#F2C230</item>
+        <item name="android:colorPrimary">#F2C230</item>
+        <item name="android:colorPrimaryDark">#0E0E10</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="ground">#0E0E10</color>
+    <color name="surface">#1A1A1D</color>
+</resources>
