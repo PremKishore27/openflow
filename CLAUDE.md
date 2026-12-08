@@ -13,7 +13,7 @@ Public repo: `PremKishore27/openflow` (MIT, Ko-fi sponsor link). Read `README.md
 ## Releases
 - Version tags `v*` build both apps and publish a Release (signed APK + unsigned `.ipa`). Keep `versionName` in `android/app/build.gradle.kts` and `MARKETING_VERSION` in `ios/project.yml` in sync with the tag (run `xcodegen generate` after editing).
 - Ask before anything outward-facing or hard to reverse: tagging a release, force-pushes, deleting things, changing repo visibility or secrets, accounts, payouts.
-- The signing key lives in `~/openflow-signing/` and in GitHub secrets only. Never commit a keystore or print its passwords.
+- The signing key lives in `~/GitHub/openflow-signing/` (outside every repository, next to them on the SSD) and in GitHub secrets only. Never commit a keystore or print its passwords.
 - Commit messages and PR text carry NO Claude / Co-Authored-By trailer: the user wants only their own name in the history. AI use is disclosed in the README ("About this project").
 
 ## How it is built (keep it this way)
