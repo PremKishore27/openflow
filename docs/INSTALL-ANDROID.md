@@ -8,7 +8,7 @@ After installing, read the **[Android user guide](GUIDE-ANDROID.md)**. Using an 
 
 - An Android phone or tablet with **Android 8.0 or newer**.
 - Internet for the download. **Wi-Fi** if you also download a speech model (160 to 661 MB).
-- These pages describe **OpenFlow 0.15 or newer**. You can check your version under **Settings → About** in the app.
+- These pages describe **OpenFlow 0.16 or newer**. You can check your version under **Settings → About** in the app.
 
 Menu names differ a little between phone makers (Samsung, Pixel, Xiaomi and others).
 

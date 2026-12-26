@@ -2,7 +2,7 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow/releases) page.
 
-## Unreleased
+## 0.16.0
 
 - The repository is now called **openflow**. Old links are forwarded by GitHub.
 - The Android app moved into the `android/` folder, beside `ios/`. Build it from inside that folder.
@@ -19,11 +19,15 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Cleanup no longer deletes parts of ordinary sentences that contain "delete that", "forget that", "I mean", "no wait" or "period". These commands now need a pause or punctuation around them.
 - Password boxes are skipped even with "show password" on.
 - A voice edit no longer overwrites text if you moved the selection while the AI was working.
+- The Parakeet speech model downloads again. In 0.15 it was rejected after downloading, because the file on the server had changed.
 - Model downloads: a fully downloaded file is no longer stuck, files are fixed to one checked version, and the space check counts only what is left.
 - Setup now offers the speech model download as step 5.
 - Screen readers announce the bubble's messages; control borders are easier to see.
 - A refused microphone permission opens the right settings page. A crash report (code lines only) can be copied from Settings.
 - App data is excluded from phone-to-phone transfer and cloud backup.
+
+### iPhone and iPad
+- The same safer cleanup: "delete that", "forget that", "I mean", "no wait" and "period" inside ordinary sentences are kept.
 
 ### Releases
 - A release can no longer be signed with a temporary key, and tests run without access to the signing key.

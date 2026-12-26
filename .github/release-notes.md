@@ -1,11 +1,12 @@
-### New in 0.15
+### New in 0.16
 
-- **Android bubble:** see-through and smoother, with a yellow ripple while your words are written.
-- **Smart formatting:** more spoken list patterns, and email greetings and sign-offs on their own lines.
-- **iPhone and iPad:** Home, Words and Style tabs, history, snippets, writing style, a new dictation bar and Undo. Words said before a pause are no longer lost.
-- **New guides:** separate step-by-step pages for [Android](https://github.com/PremKishore27/openflow/blob/main/docs/GUIDE-ANDROID.md) and [iPhone and iPad](https://github.com/PremKishore27/openflow/blob/main/docs/GUIDE-IPHONE.md).
+- **Pick the version (Android):** after typing, buttons above the bubble swap the text in place: **Exact** (as heard), **Clean**, **Formal** or **Chill**. Works offline; you can switch it off in Settings.
+- **Knows when to speak (Android):** the bubble says "Starting…", then buzzes and says "Listening…" once the microphone is open.
+- **Fewer lost words (Android):** if an app refuses the text, the network is slow or the microphone stops, you get your text or an offer to copy it.
+- **Safer spoken corrections (Android, iPhone and iPad):** ordinary sentences containing "delete that", "I mean" or "period" are no longer cut. These commands now need a pause or punctuation around them.
+- **Parakeet download fixed (Android):** in 0.15 the Parakeet speech model downloaded and was then rejected. Update and download it again. Setup now offers a speech model as step 5.
 
-**iPhone and iPad status:** checked in Apple's Simulator, not yet on a real device.
+**Tested:** automated tests and a virtual Android phone; the new Android features are not yet tried on a real phone. The iPhone and iPad app has only been checked in Apple's Simulator, not on a real device.
 
 Known limits: lists and email layout follow set phrases, and the speech model can still mishear words. On iPhone, punctuation is often missing after a pause. iOS does not allow a floating bubble over other apps. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow/blob/main/CHANGELOG.md).
 
