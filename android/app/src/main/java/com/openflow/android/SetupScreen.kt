@@ -23,7 +23,7 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         col.addView(disc, LinearLayout.LayoutParams(kit.dp(64), kit.dp(64)))
         col.addView(kit.text("Set up OpenFlow", Role.DISPLAY).apply { accessibilityHeading() },
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(20) })
-        col.addView(kit.text("Four steps, in this order. Each one opens the right screen for you; come back here after each.",
+        col.addView(kit.text("Do these in order. Come back here after each. Step 5 is recommended.",
             Role.BODY, p.sub), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(8) })
         steps.background = kit.rounded(p.surface, 16)
         col.addView(steps, LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(24) })
@@ -34,7 +34,7 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         ), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(12) })
         col.addView(kit.text(
             "OpenFlow uses accessibility only to show its bubble and type your words into the box you are in. " +
-                "It skips password boxes. Until you download a speech model in Settings, your voice goes to " +
+                "It skips password boxes. Until you download a speech model, your voice goes to " +
                 "Google's speech recognizer. Nothing goes to an AI service unless you add your own key in Settings.",
             Role.SMALL, p.sub
         ), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(8) })
@@ -67,7 +67,11 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
     private fun render() {
         val mic = a.micAllowed()
         val service = a.serviceOn()
-        val key = "$mic$service"
+        val spec = Models.byId(a.prefs.localModel)
+        val ready = Models.isReady(a, spec)
+        val busy = ModelDownloader.running && ModelDownloader.activeId == spec.id
+        val percent = if (busy) (ModelDownloader.doneBytes * 100 / ModelDownloader.totalBytes.coerceAtLeast(1)).toInt() else -1
+        val key = "$mic$service$ready$percent${ModelDownloader.error}"
         if (key == shown) return
         shown = key
         steps.removeAllViews()
@@ -94,6 +98,23 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
             r.view.contentDescription = "Step ${i + 1}: $title. ${if (done[i]) "Done." else sub}"
             steps.addView(r.view)
         }
+        // Step 5 is optional, but without it speech goes to Google, so it is part of setup rather than hidden.
+        kit.divider(steps, 62)
+        val title = "Keep speech on this phone"
+        val sub = when {
+            ready -> "The speech model is downloaded. Your voice stays on the phone."
+            busy -> "Downloading: $percent%. You can carry on."
+            else -> ModelDownloader.error
+                ?: "Tap to download the speech model (${spec.totalMb} MB, use Wi-Fi). Until then your voice goes to Google."
+        }
+        val status = if (ready) kit.text("Ready", Role.LABEL, p.good) else null
+        val r = kit.row(title, sub, status, kit.stepBadge(5, ready, mic && service && !ready)) {
+            if (!ready && !ModelDownloader.running) ModelDownloader.start(a, spec)
+            render()
+        }
+        r.view.gravity = Gravity.CENTER_VERTICAL
+        r.view.contentDescription = "Step 5: $title. $sub"
+        steps.addView(r.view)
         val complete = mic && service
         finish.text = if (complete) "Done: start using OpenFlow" else "Not now"
         finish.setTextColor(if (complete) p.onAccent else p.ink)

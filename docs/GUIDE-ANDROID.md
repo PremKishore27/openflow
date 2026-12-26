@@ -204,7 +204,7 @@ OpenFlow works fully without this. It adds polishing of your sentences and editi
 | Grey hint text to ignore | one per line | Stops grey hints such as "Message" being typed before your text |
 | Bubble | Hide for an hour · Put back by the keyboard | Controls the bubble |
 | Privacy | Keep history · Clear history · Reset numbers | Controls what is kept |
-| Setup | Setup steps | Shows the four setup steps again |
+| Setup | Setup steps | Shows the setup steps again |
 | About | Check for updates · Source code and releases · Credits | |
 
 ## 12. What leaves your phone

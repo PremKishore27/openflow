@@ -91,6 +91,11 @@ class Prefs(ctx: Context) {
         set(v) { sp.edit().putBoolean("onlineSpeech", v).apply() }
 
     /** Silence the beeps the phone's speech recognizer plays when listening starts and stops. */
+    /** Streams OpenFlow muted and has not unmuted yet. */
+    var mutedStreams: Set<Int>
+        get() = sp.getStringSet("mutedStreams", null)?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+        set(v) { sp.edit().putStringSet("mutedStreams", v.map { it.toString() }.toSet()).apply() }
+
     var muteSounds: Boolean
         get() = sp.getBoolean("muteSounds", true)
         set(v) { sp.edit().putBoolean("muteSounds", v).apply() }

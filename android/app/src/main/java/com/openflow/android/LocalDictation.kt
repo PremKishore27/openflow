@@ -1,7 +1,9 @@
 package com.openflow.android
 
 import android.content.Context
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
@@ -48,8 +50,10 @@ class LocalDictation(
             onFinal = { cb.onFinal(it) },
             onError = { cb.onError(it) },
             onFailure = { recording = false },  // the model failed: turn the microphone off at once
-            onHeard = { pieces, whole -> cb.onHeard(Heard.report(pieces, whole)) }
+            onHeard = { pieces, whole -> cb.onHeard(Heard.report(pieces, whole)) },
+            onCutShort = { text, reason -> cb.onCutShort(text, reason) }
         )
+        takeFocus()
         // Load the model while the user is still talking, so transcription starts right away.
         Thread { try { LocalSpeech.get(ctx, spec) } catch (_: Throwable) {} }.start()
         recorder = Thread { record() }.also { it.start() }
@@ -78,9 +82,21 @@ class LocalDictation(
         val limit = rate * 60 * 10        // keep at most 10 minutes
         try {
             rec.startRecording()
+            // Another app or a call can hold the microphone: then recording never starts.
+            if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                autoStop("The microphone is busy")
+                return
+            }
+            var empty = 0
             while (recording) {
                 val n = rec.read(buf, 0, buf.size)
-                if (n <= 0) continue
+                if (n <= 0) {
+                    // A dead microphone returns errors at once: stop, rather than spin and pretend to listen.
+                    if (n < 0 || ++empty > 50) { autoStop("The microphone stopped"); break }
+                    Thread.sleep(20)
+                    continue
+                }
+                empty = 0
                 var sum = 0.0
                 val take = minOf(n, limit - total).coerceAtLeast(0)
                 val chunk = FloatArray(take)
@@ -97,7 +113,10 @@ class LocalDictation(
                 }
                 val level = (sqrt(sum / n).toFloat() * 8f).coerceIn(0f, 1f)
                 main.post { if (recording && !cancelled) cb.onLevel(level) }
+                if (total >= limit) { autoStop("10 minute limit reached"); break }
             }
+        } catch (_: Throwable) {   // out of memory included: keep what was captured, don't crash the bubble
+            autoStop("Recording failed")
         } finally {
             try { rec.stop() } catch (_: Exception) {}
             rec.release()
@@ -112,8 +131,38 @@ class LocalDictation(
         audioCount += n
     }
 
+    /** The recording has to end without the user asking: what was captured is still written. */
+    private fun autoStop(reason: String) {
+        main.post { if (!cancelled && recording) cb.onAutoStop(reason) }
+    }
+
+    // Audio focus pauses music (which the mic would hear) and tells us when a call or alarm takes over.
+    private val audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private var focus: AudioFocusRequest? = null
+
+    private fun takeFocus() {
+        try {
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setOnAudioFocusChangeListener({ change ->
+                    if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                        autoStop("Interrupted by a call or other audio")
+                    }
+                }, main)
+                .build()
+            focus = request
+            audioManager.requestAudioFocus(request)
+        } catch (_: Exception) {}
+    }
+
+    private fun dropFocus() {
+        val request = focus ?: return
+        focus = null
+        try { audioManager.abandonAudioFocusRequest(request) } catch (_: Exception) {}
+    }
+
     override fun stop() {
         recording = false
+        dropFocus()
         val q = queue
         Thread {
             recorder?.join(2000)
@@ -127,6 +176,7 @@ class LocalDictation(
     override fun cancel() {
         cancelled = true
         recording = false
+        dropFocus()
         queue?.cancel()
     }
 

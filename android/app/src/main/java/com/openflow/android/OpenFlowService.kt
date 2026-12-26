@@ -2,7 +2,10 @@ package com.openflow.android
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -17,6 +20,7 @@ import android.view.ViewConfiguration
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 
@@ -94,15 +98,33 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     // ---------- lifecycle ----------
     override fun onServiceConnected() {
         super.onServiceConnected()
+        CrashLog.install(this)
+        Dictation.restoreSounds(this)
         prefs = Prefs(this)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         buildOverlay()
+        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        screenOffRegistered = true
         preloadWhisper()
     }
 
-    override fun onInterrupt() { abort() }
+    /** Screen off ends a recording, so a forgotten microphone does not stay on in a pocket. */
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) { if (state == State.LISTENING) finish() }
+    }
+    private var screenOffRegistered = false
+
+    private fun unregisterScreenOff() {
+        if (!screenOffRegistered) return
+        screenOffRegistered = false
+        try { unregisterReceiver(screenOff) } catch (_: Exception) {}
+    }
+
+    /** Android asks to stop "feedback"; another app can cause this, so it must never throw away speech. */
+    override fun onInterrupt() {}
 
     override fun onUnbind(intent: Intent?): Boolean {
+        unregisterScreenOff()
         abort()
         removeNow()
         return super.onUnbind(intent)
@@ -111,7 +133,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // Whisper holds a few hundred MB; give it back when Android is short of memory. It reloads on the next use.
-        if (level >= TRIM_MEMORY_RUNNING_LOW) LocalSpeech.release()
+        // UI_HIDDEN only means our own screen was left, and a dictation in progress needs the model.
+        if (level != TRIM_MEMORY_UI_HIDDEN && level >= TRIM_MEMORY_RUNNING_LOW && state == State.IDLE) LocalSpeech.release()
     }
 
     private fun localSpec(): ModelSpec? {
@@ -126,6 +149,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     override fun onDestroy() {
+        unregisterScreenOff()
         generation++          // any result still on its way is now stale
         engine?.cancel()
         engine = null
@@ -383,11 +407,22 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     /** The note above the bubble. [icon] marks a tappable offer (undo, copy). */
-    private fun setBubble(text: String, autoClearMs: Long = 0, icon: Glyph.Kind? = null) {
+    private fun setBubble(text: String, autoClearMs: Long = 0, icon: Glyph.Kind? = null, announce: Boolean = true) {
         main.removeCallbacks(clearBubble)
+        // Screen readers read notes out. Never the live words: that speech would go straight into the microphone.
+        ui.note.accessibilityLiveRegion =
+            if (announce) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
         ui.setMessage(text, icon)
-        if (autoClearMs > 0) main.postDelayed(clearBubble, autoClearMs)
+        if (autoClearMs > 0) main.postDelayed(clearBubble, readingTime(autoClearMs))
         relayout()
+    }
+
+    /** Longer if the user asked Android for more time to read and act on messages. */
+    private fun readingTime(ms: Long): Long {
+        if (Build.VERSION.SDK_INT < 29) return ms
+        val am = getSystemService(AccessibilityManager::class.java) ?: return ms
+        return am.getRecommendedTimeoutMillis(ms.toInt(),
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
     }
 
     /** Idle: the disc. Listening: [ cancel | waveform 0:07 | done ]. Working: [ cancel | ripple ]. */
@@ -405,8 +440,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     // ---------- focus tracking ----------
     private fun findEditable(): AccessibilityNodeInfo? {
         return try {
-            for (w in windows) {
-                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            // The window the user is in comes first: in split screen both apps can have a focused box.
+            val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                .sortedWith(compareByDescending<AccessibilityWindowInfo> { it.isFocused }.thenByDescending { it.isActive })
+            for (w in apps) {
                 val f = w.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
                 if (f != null && f.isEditable) return f
             }
@@ -456,7 +493,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val node = findEditable() ?: target
         if (node == null) { setBubble("Tap a text field first", 2000); return }
         target = node
-        if (node.isPassword) { setBubble("OpenFlow doesn't type into password fields", 3000); return }
+        if (isSecret(node)) { setBubble("OpenFlow doesn't type into password fields", 3000); return }
         pkg = node.packageName?.toString() ?: ""
         generation++                       // results of any earlier dictation are now stale
         expectedField = fieldRef(node)     // results of this one may only go into this very field
@@ -467,6 +504,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         undoText = null
         copyText = null
         holdUntil = 0L
+        cutNote = null
         main.removeCallbacks(expireCopy)
         main.removeCallbacks(expireUndo)
         state = State.LISTENING
@@ -512,8 +550,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (::ui.isInitialized) idle()
     }
 
+    private fun isSecret(n: AccessibilityNodeInfo) = Passwords.isSecret(n.isPassword, n.inputType)
+
     private fun fieldRef(n: AccessibilityNodeInfo) =
-        FieldRef(n.windowId, n.packageName?.toString() ?: "", n.hashCode(), n.isPassword)
+        FieldRef(n.windowId, n.packageName?.toString() ?: "", n.hashCode(), isSecret(n))
 
     /**
      * The field this dictation ([gen]) may read or write now: the same field in the same app as at the start,
@@ -545,12 +585,27 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             Thread { try { History.open(ctx).add(entry) } catch (_: Throwable) {} }.start()
         }
         if (!r.offerCopy || text.isBlank()) { idle(WriteGuard.message(v) ?: "", 3500); return }
+        offerCopy(text, r.message)
+    }
+
+    private fun offerCopy(text: String, message: String) {
+        val time = readingTime(COPY_OFFER_MS)
         copyText = text
-        holdUntil = android.os.SystemClock.uptimeMillis() + COPY_OFFER_MS
+        holdUntil = android.os.SystemClock.uptimeMillis() + time
         main.removeCallbacks(expireCopy)
-        main.postDelayed(expireCopy, COPY_OFFER_MS)
-        idle(r.message, icon = Glyph.Kind.COPY)
+        main.postDelayed(expireCopy, time)
+        idle(message, icon = Glyph.Kind.COPY)
         if (!shown || leaving) show()
+    }
+
+    /** The app would not let us write: keep the words (history if on) and offer them to copy. */
+    private fun writeFailed(text: String, dictation: Boolean) {
+        if (dictation && prefs.historyEnabled) {
+            val ctx = applicationContext
+            val entry = HistoryEntry(System.currentTimeMillis(), text.trim(), pkg, spokenSeconds, heard)
+            Thread { try { History.open(ctx).add(entry) } catch (_: Throwable) {} }.start()
+        }
+        offerCopy(text.trim(), "This app didn't accept the text. Tap to copy it")
     }
 
     private fun copyOffered() {
@@ -560,7 +615,12 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         main.removeCallbacks(expireCopy)
         val ok = try {
             val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("OpenFlow", text))
+            val clip = android.content.ClipData.newPlainText("OpenFlow", text)
+            // Keeps dictated words out of Android 13's on-screen clipboard preview.
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            cm.setPrimaryClip(clip)
             true
         } catch (_: Exception) { false }
         setBubble(if (ok) "Copied" else "Couldn't copy", 1500)
@@ -576,7 +636,26 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     // ---------- Dictation.Callback ----------
     override fun onLevel(level: Float) { wave.push(level) }
 
-    override fun onPartial(text: String) { if (state == State.LISTENING) setBubble(text.takeLast(120)) }
+    override fun onPartial(text: String) { if (state == State.LISTENING) setBubble(text.takeLast(120), announce = false) }
+
+    /** Why this dictation ended early; shown with the text, or alone if nothing was heard. */
+    private var cutNote: String? = null
+
+    override fun onAutoStop(reason: String) {
+        if (state != State.LISTENING) return
+        cutNote = reason
+        finish()
+    }
+
+    override fun onCutShort(text: String, reason: String) {
+        cutNote = reason
+        if (state == State.LISTENING) {   // same steps as finish(), but the engine is already done
+            spokenSeconds = (System.currentTimeMillis() - listenStartMs) / 1000.0
+            state = State.WORKING
+            applyState()
+        }
+        onFinal(text)
+    }
 
     override fun onHeard(report: String) { heard = report }
 
@@ -589,7 +668,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     override fun onFinal(text: String) {
-        if (text.isBlank()) { idle("Didn't catch that", 2000); return }
+        val cut = cutNote
+        cutNote = null
+        if (text.isBlank()) { idle(cut ?: "Didn't catch that", if (cut != null) 3500 else 2000); return }
         val gen = generation
         val eng = engine
         // Optional: Groq's Whisper on the same recording. The on-device text is the fallback for any failure.
@@ -605,11 +686,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                 } catch (t: Throwable) {          // out of memory included: keep the on-device text
                     CloudAi.choose(text, CloudResult.Failed(t.javaClass.simpleName))
                 }
-                main.post { if (gen == generation && state == State.WORKING) handleDictation(chosen, note, gen) }
+                main.post { if (gen == generation && state == State.WORKING) handleDictation(chosen, cut ?: note, gen) }
             }.start()
             return
         }
-        if (mode == "edit") handleEdit(text, gen) else handleDictation(text, null, gen)
+        if (mode == "edit") handleEdit(text, gen) else handleDictation(text, cut, gen)
     }
 
     // ---------- text handling ----------
@@ -688,10 +769,13 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                 if (gen != generation) return@post
                 when (result) {
                     is CloudResult.RateLimited -> idle("Free limit reached. Try again later", 3500)
-                    !is CloudResult.Ok -> idle("AI request failed", 3000)
+                    !is CloudResult.Ok -> idle("The AI didn't answer. Check internet and your key", 4000)
                     else -> {
                         val node = guardedTarget(gen) { v -> refuse(v, result.text, dictation = false) } ?: return@post
-                        if (replaceSelection(node, result.text)) idle() else idle("Couldn't write to the field", 3000)
+                        // Moved the cursor while the AI was working: don't write over something else.
+                        if (selectedText(node) != selection) offerCopy(result.text, "The selection changed. Tap to copy the edit")
+                        else if (replaceSelection(node, result.text)) idle()
+                        else writeFailed(result.text, dictation = false)
                     }
                 }
             }
@@ -716,7 +800,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         // Never into another field, app or a password box; the text is then kept and offered to copy.
         val node = guardedTarget(gen) { v -> refuse(v, text.trim(), dictation = true) } ?: return
         val start = selection(node).first
-        if (!replaceSelection(node, text)) { idle("Couldn't write to the field", 3000); return }
+        if (!replaceSelection(node, text)) { writeFailed(text, dictation = true); return }
         recordDictation(text)
         undoField = fieldRef(node)
         var message = note
@@ -728,7 +812,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         undoStart = start
         undoText = text
         main.removeCallbacks(expireUndo)
-        main.postDelayed(expireUndo, 6000)
+        main.postDelayed(expireUndo, readingTime(6000))
         idle(if (message != null) "$message · Tap to undo" else "Typed. Tap to undo", icon = Glyph.Kind.UNDO)
     }
 

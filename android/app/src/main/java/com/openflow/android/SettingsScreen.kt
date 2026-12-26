@@ -97,6 +97,16 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
         about.addView(updateRow.view)
         kit.divider(about)
         about.addView(kit.row("Source code and releases", "github.com/${Updates.REPO}", kit.glyphView(Glyph.Kind.CHEVRON, p.sub)) { a.openUrl(Updates.RELEASES_PAGE) }.view)
+        CrashLog.read(a)?.let { report ->
+            kit.divider(about)
+            about.addView(kit.row("Copy last crash report", "Code lines only, nothing you said. Paste it into a bug report.",
+                kit.glyphView(Glyph.Kind.COPY, p.sub)) {
+                val cm = a.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("OpenFlow crash", report))
+                a.toast("Copied")
+                CrashLog.clear(a)
+            }.view)
+        }
         kit.divider(about)
         about.addView(kit.row("Credits", credits(), null).view)
         col.addView(about, kit.cardParams())
@@ -388,6 +398,8 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
         Thread {
             val result = Updates.check(current)
             a.runOnUiThread {
+                // The screen may be gone by now; showing a dialog then would crash the app and its bubble.
+                if (a.isFinishing || a.isDestroyed) return@runOnUiThread
                 when (result) {
                     is Updates.Result.UpToDate -> {
                         updateRow.subtitle.text = "Version $current. You're up to date."

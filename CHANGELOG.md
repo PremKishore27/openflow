@@ -9,6 +9,21 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Shorter front page; build steps and the code map moved to CONTRIBUTING.
 - The release build keeps the files its tests download and tries the tests again if a download fails.
 
+### Android: reliability
+- Words are no longer lost when an app refuses the text, when speech recognition fails part-way, on a slow network, or when the microphone stops. You get the text, or an offer to copy it.
+- Recording ends by itself at 10 minutes, when the screen goes off, or when a call or other audio takes over (the last one with a downloaded model).
+- Cleanup no longer deletes parts of ordinary sentences that contain "delete that", "forget that", "I mean", "no wait" or "period". These commands now need a pause or punctuation around them.
+- Password boxes are skipped even with "show password" on.
+- A voice edit no longer overwrites text if you moved the selection while the AI was working.
+- Model downloads: a fully downloaded file is no longer stuck, files are fixed to one checked version, and the space check counts only what is left.
+- Setup now offers the speech model download as step 5.
+- Screen readers announce the bubble's messages; control borders are easier to see.
+- A refused microphone permission opens the right settings page. A crash report (code lines only) can be copied from Settings.
+- App data is excluded from phone-to-phone transfer and cloud backup.
+
+### Releases
+- A release can no longer be signed with a temporary key, and tests run without access to the signing key.
+
 ## 0.15.0
 
 ### Android

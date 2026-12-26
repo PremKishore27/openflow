@@ -50,6 +50,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         prefs = Prefs(this)
         kit = Kit(this)
         val p = kit.p
@@ -160,6 +161,12 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Refused for good: Android ignores further requests without a word, so go to the app's permission page.
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_DENIED &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            toast("Allow the microphone under Permissions")
+            openAppInfo()
+        }
         active().onShow()
     }
 
