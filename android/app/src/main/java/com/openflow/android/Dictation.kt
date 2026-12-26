@@ -39,6 +39,13 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
     private var active = false      // the user still wants to record
     private var finishing = false   // the user let go; waiting for the last result
     private val deliverRunnable = Runnable { deliver() }
+    private val limitRunnable = Runnable { if (active) cb.onAutoStop("10 minute limit reached") }
+
+    /** The next listening session overwrites [partial], so its words are saved first. */
+    private fun keepPartial() {
+        if (partial.isNotBlank()) segments.add(partial)
+        partial = ""
+    }
 
     // The recognizer plays a beep every time it starts or stops. We can't turn that off, so we mute the
     // streams it uses for the length of the dictation and put them back afterwards.
@@ -62,6 +69,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
     }
 
     private fun unmuteSounds() {
+        if (mutedStreams.isEmpty()) return   // an older engine must not wipe a newer one's record
         for (stream in mutedStreams) try { audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
         mutedStreams.clear()
         Prefs(ctx).mutedStreams = emptySet()
@@ -104,6 +112,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
             SpeechRecognizer.createSpeechRecognizer(ctx)
         }
         rec?.setRecognitionListener(listener)
+        main.postDelayed(limitRunnable, 10 * 60_000L)
         listen()
     }
 
@@ -112,6 +121,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         if (!active) return
         active = false
         finishing = true
+        main.removeCallbacks(limitRunnable)
         rec?.stopListening()
         main.postDelayed(deliverRunnable, 2500) // safety net if no final result arrives
     }
@@ -119,6 +129,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
     override fun cancel() {
         active = false
         finishing = false
+        main.removeCallbacks(limitRunnable)
         main.removeCallbacks(deliverRunnable)
         destroy()
         scheduleUnmute()
@@ -147,6 +158,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
 
     private fun fail(reason: String) {
         active = false
+        main.removeCallbacks(limitRunnable)
         scheduleUnmute()
         val text = heardSoFar()
         if (text.isEmpty()) cb.onError(reason) else { destroy(); cb.onCutShort(text, reason) }
@@ -173,14 +185,15 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            val p = best(partialResults) ?: return
+            val p = best(partialResults)
+            if (p.isNullOrBlank()) return
             partial = p
             cb.onPartial((segments + p).joinToString(" "))
         }
 
         override fun onResults(results: Bundle?) {
             val r = best(results)
-            if (!r.isNullOrBlank()) { segments.add(r); partial = "" }
+            if (!r.isNullOrBlank()) { segments.add(r); partial = "" } else if (active) keepPartial()
             if (active) main.postDelayed({ if (active) listen() }, 80) else deliver()
         }
 
@@ -189,8 +202,10 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
                 when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH,
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
-                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                        keepPartial()
                         main.postDelayed({ if (active) listen() }, 150)
+                    }
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
                         fail("Microphone permission missing. Open the OpenFlow app.")
                     else -> fail(SpeechErrors.message(error))

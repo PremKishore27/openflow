@@ -80,3 +80,11 @@ default	no	Hi Priya, thanks for the update. Best regards, Sam.	Hi Priya,\n\nThan
 default	yes	Hey can you, send the file today.	Hey can you, send the file today.
 default	no	We discussed three things. It was long, boring and pointless.	We discussed three things. It was long, boring and pointless.
 default	yes	Good morning Priya, the build is ready.	Good morning Priya,\n\nThe build is ready.
+# ---- review 2026-12-26: ordinary sentences that must survive
+default	no	Should I leave? No, wait for me.	Should I leave? No, wait for me.
+default	no	Did you like it? Actually no, I hated it.	Did you like it? Actually no, I hated it.
+default	no	There were no lines, no wait, and no fees.	There were no lines, no wait, and no fees.
+default	no	I found a duplicate entry. Delete that, please.	I found a duplicate entry. Delete that, please.
+default	no	The exam period is in May	The exam period is in May
+default	no	I'm home. Meet at 3. No wait, let's meet at half past four.	I'm home. Let's meet at half past four.
+default	no	Send it for Monday, no wait, for Tuesday.	Send it for Tuesday.

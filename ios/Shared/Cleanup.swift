@@ -20,12 +20,12 @@ enum Cleanup {
     // "Hey Sam, delete that." is a message: after only a comma, "delete/forget that" needs words to follow it.
     private static let scratch = Rx(
         #"(?:^\s*\#(leadIn)*|[,.!?;:…—–\n]+\s*\#(leadIn)*|\s\#(leadIn)+)scratch that\#(clauseOver)"#
-        + #"|[.!?;…—–\n]+\s*\#(hesitation)*(?:delete|forget) that\#(clauseOver)"#
-        + #"|(?:,\s*\#(hesitation)*|\s\#(hesitation)+)(?:delete|forget) that\#(clauseOver)(?=\S)"#, ci: true)
+        + #"|[.!?;…—–\n]+\s*\#(hesitation)*(?:delete|forget) that(?![,.]?\s*please\b)\#(clauseOver)"#
+        + #"|(?:,\s*\#(hesitation)*|\s\#(hesitation)+)(?:delete|forget) that(?![,.]?\s*please\b)\#(clauseOver)(?=\S)"#, ci: true)
     // Not "no wait time", "actually no one", or "I mean" before a new clause ("I mean it", "I mean, we left").
     private static let correct = Rx(
-        #"(?:(?:[,;…—–]\s*|(?<=[.!?\n])\s*)\#(hesitation)*|\s\#(hesitation)+)"#
-        + #"(?:no,? wait\b(?!\s+(?:times?|lists?|at all)\b)|actually no\b(?!\s+(?:one|longer|more|matter)\b))[,.]?\s*"#
+        #"(?:(?:[,;…—–]\s*|(?<=[.!\n])\s*)\#(hesitation)*|\s\#(hesitation)+)"#
+        + #"(?:no,? wait\b(?!\s+(?:times?|lists?|at all|for|until|till|here)\b)(?![,.]?\s+(?:and|or)\b)|actually no\b(?!\s+(?:one|longer|more|matter)\b))[,.]?\s*"#
         + #"|(?:(?:[,;…—–]|\.{2,})\s*\#(hesitation)*|\s\#(hesitation)+)(i mean)\b"#
         + #"(?![,.]?\s*(?:i|we|you|he|she|it|they|there|that|this|these|those|who|what|when|if|how|why|because)\b)[,.]?\s*"#, ci: true)
     private static let stutter = Rx(#"\b(\w+)(?:\s+\1\b)+"#, ci: true)
@@ -47,6 +47,11 @@ enum Cleanup {
     // "the contract period ends Friday", "a period drama".
     private static let periodNounAfter = Rx(
         #"^\s*(?:ends|ended|starts|started|begins|began|expires|expired|lasts|lasted|dramas?|pieces?|pains?|cramps?)\b"#, ci: true)
+    // "the exam period is in May": any word after a determiner, when a verb follows.
+    private static let determinerWordBefore = Rx(#"\b(?:a|an|the|this|that|each|every|my|your|our|their|its)\s+[\w'-]+\s*$"#, ci: true)
+    private static let verbAfter = Rx(#"^\s*(?:is|was|will|has|had)\b"#, ci: true)
+    // Where the current sentence starts: a correction never deletes further back than this.
+    private static let sentenceHead = Rx(#"^[\s\S]*(?:[.!?][ \t\n]+|\n)"#)
     // "Can you, uh, can you" or "Can you,. Can you": words started again after a hesitation.
     private static let restart = Rx(
         #"\b(\w+(?:['’]\w+)?(?:[ \t]+\w+(?:['’]\w+)?){0,2})"#
@@ -62,7 +67,8 @@ enum Cleanup {
                 let after = src.tail(m.end)
                 if determinerBefore.matches(before) || ofAfter.matches(after) { return m.value }
                 if m[1].isEmpty, m.value.lowercased().contains("period"),
-                   periodNounBefore.matches(before) || periodNounAfter.matches(after) { return m.value }
+                   periodNounBefore.matches(before) || periodNounAfter.matches(after)
+                    || (determinerWordBefore.matches(before) && verbAfter.matches(after)) { return m.value }
                 if rep.hasPrefix("\n") {
                     let lead = m[1]
                     return ((lead == "." || lead == "?" || lead == "!") ? lead : "") + rep
@@ -100,7 +106,10 @@ enum Cleanup {
             if !m[1].isEmpty && n > sentence.words.count { from = m.end; continue }
             var words = before.components(separatedBy: " ")
             words[words.count - 1] = words[words.count - 1].trimmingEnd(",;")
-            let kept = n < words.count ? Array(words[0..<(words.count - n)]) : []
+            let core = before.trimmingEnd(".!? ")
+            let current = sentenceHead.first(core).map { core.tail($0.end) } ?? core
+            let drop = min(n, current.words.count)
+            let kept = drop < words.count ? Array(words[0..<(words.count - drop)]) : []
             t = (kept.joined(separator: " ") + " " + after).trimmed
             from = 0 // the text got shorter
         }

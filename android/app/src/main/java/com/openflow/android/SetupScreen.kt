@@ -71,7 +71,8 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         val ready = Models.isReady(a, spec)
         val busy = ModelDownloader.running && ModelDownloader.activeId == spec.id
         val percent = if (busy) (ModelDownloader.doneBytes * 100 / ModelDownloader.totalBytes.coerceAtLeast(1)).toInt() else -1
-        val key = "$mic$service$ready$percent${ModelDownloader.error}"
+        val inUse = ready && a.prefs.useLocal && !LocalSpeech.loadCrashed(a, spec)
+        val key = "$mic$service$ready$inUse$percent${ModelDownloader.error}"
         if (key == shown) return
         shown = key
         steps.removeAllViews()
@@ -102,13 +103,14 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         kit.divider(steps, 62)
         val title = "Keep speech on this phone"
         val sub = when {
-            ready -> "The speech model is downloaded. Your voice stays on the phone."
+            inUse -> "The speech model is downloaded. Your voice stays on the phone."
+            ready -> "Downloaded, but not in use. Check Speech in Settings."
             busy -> "Downloading: $percent%. You can carry on."
             else -> ModelDownloader.error
                 ?: "Tap to download the speech model (${spec.totalMb} MB, use Wi-Fi). Until then your voice goes to Google."
         }
-        val status = if (ready) kit.text("Ready", Role.LABEL, p.good) else null
-        val r = kit.row(title, sub, status, kit.stepBadge(5, ready, mic && service && !ready)) {
+        val status = if (inUse) kit.text("Ready", Role.LABEL, p.good) else null
+        val r = kit.row(title, sub, status, kit.stepBadge(5, inUse, mic && service && !inUse)) {
             if (!ready && !ModelDownloader.running) ModelDownloader.start(a, spec)
             render()
         }
@@ -118,6 +120,6 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         val complete = mic && service
         finish.text = if (complete) "Done: start using OpenFlow" else "Not now"
         finish.setTextColor(if (complete) p.onAccent else p.ink)
-        finish.background = kit.ripple(if (complete) kit.pill(p.accent) else kit.pill(0, p.line), kit.pill(-1))
+        finish.background = kit.ripple(if (complete) kit.pill(p.accent) else kit.pill(0, p.edge), kit.pill(-1))
     }
 }

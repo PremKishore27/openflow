@@ -23,13 +23,13 @@ object Cleanup {
     // "Hey Sam, delete that." is a message: after only a comma, "delete/forget that" needs words to follow it.
     private val SCRATCH = Regex(
         """(?:^\s*$LEAD_IN*|[,.!?;:…—–\n]+\s*$LEAD_IN*|\s$LEAD_IN+)scratch that$CLAUSE_OVER""" +
-            """|[.!?;…—–\n]+\s*$HESITATION*(?:delete|forget) that$CLAUSE_OVER""" +
-            """|(?:,\s*$HESITATION*|\s$HESITATION+)(?:delete|forget) that$CLAUSE_OVER(?=\S)""", I
+            """|[.!?;…—–\n]+\s*$HESITATION*(?:delete|forget) that(?![,.]?\s*please\b)$CLAUSE_OVER""" +
+            """|(?:,\s*$HESITATION*|\s$HESITATION+)(?:delete|forget) that(?![,.]?\s*please\b)$CLAUSE_OVER(?=\S)""", I
     )
     // Not "no wait time", "actually no one", or "I mean" before a new clause ("I mean it", "I mean, we left").
     private val CORRECT = Regex(
-        """(?:(?:[,;…—–]\s*|(?<=[.!?\n])\s*)$HESITATION*|\s$HESITATION+)""" +
-            """(?:no,? wait\b(?!\s+(?:times?|lists?|at all)\b)|actually no\b(?!\s+(?:one|longer|more|matter)\b))[,.]?\s*""" +
+        """(?:(?:[,;…—–]\s*|(?<=[.!\n])\s*)$HESITATION*|\s$HESITATION+)""" +
+            """(?:no,? wait\b(?!\s+(?:times?|lists?|at all|for|until|till|here)\b)(?![,.]?\s+(?:and|or)\b)|actually no\b(?!\s+(?:one|longer|more|matter)\b))[,.]?\s*""" +
             """|(?:(?:[,;…—–]|\.{2,})\s*$HESITATION*|\s$HESITATION+)(i mean)\b""" +
             """(?![,.]?\s*(?:i|we|you|he|she|it|they|there|that|this|these|those|who|what|when|if|how|why|because)\b)[,.]?\s*""", I
     )
@@ -65,8 +65,15 @@ object Cleanup {
         """^\s*(?:ends|ended|starts|started|begins|began|expires|expired|lasts|lasted|dramas?|pieces?|pains?|cramps?)\b""", I
     )
 
+    // "the exam period is in May": any word after a determiner, when a verb follows.
+    private val DETERMINER_WORD_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|my|your|our|their|its)\s+[\w'-]+\s*$""", I)
+    private val VERB_AFTER = Regex("""^\s*(?:is|was|will|has|had)\b""", I)
+    // Where the current sentence starts: a correction never deletes further back than this.
+    private val SENTENCE_HEAD = Regex("""^[\s\S]*(?:[.!?][ \t\n]+|\n)""")
+
     private fun periodIsAWord(before: String, after: String) =
-        PERIOD_NOUN_BEFORE.containsMatchIn(before) || PERIOD_NOUN_AFTER.containsMatchIn(after)
+        PERIOD_NOUN_BEFORE.containsMatchIn(before) || PERIOD_NOUN_AFTER.containsMatchIn(after) ||
+            (DETERMINER_WORD_BEFORE.containsMatchIn(before) && VERB_AFTER.containsMatchIn(after))
 
     fun spokenPunctuation(text: String): String {
         var t = text
@@ -119,7 +126,9 @@ object Cleanup {
             }
             val words = before.split(" ").toMutableList()
             words[words.size - 1] = words.last().trimEnd(',', ';')
-            val kept = if (n < words.size) words.subList(0, words.size - n) else emptyList()
+            val core = before.trimEnd('.', '!', '?', ' ')
+            val drop = minOf(n, wordCount(core.substring(SENTENCE_HEAD.find(core)?.value?.length ?: 0)))
+            val kept = if (drop < words.size) words.subList(0, words.size - drop) else emptyList()
             t = (kept.joinToString(" ") + " " + after).trim()
             from = 0 // the text got shorter
         }

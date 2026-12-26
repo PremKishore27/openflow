@@ -10,7 +10,7 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - The release build keeps the files its tests download and tries the tests again if a download fails.
 
 ### Android: reliability
-- Words are no longer lost when an app refuses the text, when speech recognition fails part-way, on a slow network, or when the microphone stops. You get the text, or an offer to copy it.
+- Words are no longer lost when an app refuses the text, when speech recognition fails part-way, on a slow network, or when the microphone stops. You get the text, or an offer to copy it. (If the speech model fails before writing anything down, that recording is lost.)
 - Recording ends by itself at 10 minutes, when the screen goes off, or when a call or other audio takes over (the last one with a downloaded model).
 - Cleanup no longer deletes parts of ordinary sentences that contain "delete that", "forget that", "I mean", "no wait" or "period". These commands now need a pause or punctuation around them.
 - Password boxes are skipped even with "show password" on.

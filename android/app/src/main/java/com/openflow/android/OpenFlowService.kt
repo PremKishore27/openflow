@@ -589,7 +589,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     private fun offerCopy(text: String, message: String) {
-        val time = readingTime(COPY_OFFER_MS)
+        // Recording also ends when the screen goes off: the offer must still be there when the user is back.
+        val awake = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+        val time = if (awake) readingTime(COPY_OFFER_MS) else 10 * 60_000L
         copyText = text
         holdUntil = android.os.SystemClock.uptimeMillis() + time
         main.removeCallbacks(expireCopy)
@@ -690,6 +692,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             }.start()
             return
         }
+        if (mode == "edit" && cut != null) { idle("$cut. Nothing was changed", 3500); return }
         if (mode == "edit") handleEdit(text, gen) else handleDictation(text, cut, gen)
     }
 

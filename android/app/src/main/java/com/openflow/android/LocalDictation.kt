@@ -51,7 +51,7 @@ class LocalDictation(
             onError = { cb.onError(it) },
             onFailure = { recording = false },  // the model failed: turn the microphone off at once
             onHeard = { pieces, whole -> cb.onHeard(Heard.report(pieces, whole)) },
-            onCutShort = { text, reason -> cb.onCutShort(text, reason) }
+            onCutShort = { text, reason -> dropFocus(); queue?.cancel(); cb.onCutShort(text, reason) }
         )
         takeFocus()
         // Load the model while the user is still talking, so transcription starts right away.
