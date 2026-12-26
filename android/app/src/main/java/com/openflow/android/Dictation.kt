@@ -25,14 +25,27 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         fun onError(message: String)
         /** The recognizer's raw text, just before onFinal (on-device speech only). */
         fun onHeard(report: String) {}
+        /** The engine failed part-way: [text] is what it had already heard. */
+        fun onCutShort(text: String, reason: String) { onFinal(text) }
+        /** Recording must end now; the receiver finishes the dictation so nothing heard is lost. */
+        fun onAutoStop(reason: String) {}
     }
 
     private val main = Handler(Looper.getMainLooper())
     private var rec: SpeechRecognizer? = null
     private val segments = mutableListOf<String>()
+    /** Words shown on screen but not yet confirmed; kept so a slow network or an error can't lose them. */
+    private var partial = ""
     private var active = false      // the user still wants to record
     private var finishing = false   // the user let go; waiting for the last result
     private val deliverRunnable = Runnable { deliver() }
+    private val limitRunnable = Runnable { if (active) cb.onAutoStop("10 minute limit reached") }
+
+    /** The next listening session overwrites [partial], so its words are saved first. */
+    private fun keepPartial() {
+        if (partial.isNotBlank()) segments.add(partial)
+        partial = ""
+    }
 
     // The recognizer plays a beep every time it starts or stops. We can't turn that off, so we mute the
     // streams it uses for the length of the dictation and put them back afterwards.
@@ -42,7 +55,8 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
 
     private fun muteSounds() {
         main.removeCallbacks(unmuteRunnable)
-        if (!Prefs(ctx).muteSounds || mutedStreams.isNotEmpty()) return
+        val prefs = Prefs(ctx)
+        if (!prefs.muteSounds || mutedStreams.isNotEmpty()) return
         for (stream in intArrayOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)) {
             try {
                 if (!audio.isStreamMute(stream)) {   // never touch something the user had already muted
@@ -51,11 +65,26 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
                 }
             } catch (_: Exception) {}                 // some phones refuse (for example in Do Not Disturb)
         }
+        prefs.mutedStreams = mutedStreams.toSet()      // so a killed app can still unmute next time
     }
 
     private fun unmuteSounds() {
+        if (mutedStreams.isEmpty()) return   // an older engine must not wipe a newer one's record
         for (stream in mutedStreams) try { audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
         mutedStreams.clear()
+        Prefs(ctx).mutedStreams = emptySet()
+    }
+
+    companion object {
+        /** If the app died mid-dictation the phone is still muted: put the sound back. */
+        fun restoreSounds(ctx: Context) {
+            val prefs = Prefs(ctx)
+            val muted = prefs.mutedStreams
+            if (muted.isEmpty()) return
+            val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            for (stream in muted) try { audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
+            prefs.mutedStreams = emptySet()
+        }
     }
 
     /** A short delay so the final "done" beep is still covered. */
@@ -72,6 +101,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         destroy()
         muteSounds()
         segments.clear()
+        partial = ""
         active = true
         finishing = false
         // Online recognition (Google) is more accurate than the offline one, so it is the default.
@@ -82,6 +112,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
             SpeechRecognizer.createSpeechRecognizer(ctx)
         }
         rec?.setRecognitionListener(listener)
+        main.postDelayed(limitRunnable, 10 * 60_000L)
         listen()
     }
 
@@ -90,6 +121,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         if (!active) return
         active = false
         finishing = true
+        main.removeCallbacks(limitRunnable)
         rec?.stopListening()
         main.postDelayed(deliverRunnable, 2500) // safety net if no final result arrives
     }
@@ -97,6 +129,7 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
     override fun cancel() {
         active = false
         finishing = false
+        main.removeCallbacks(limitRunnable)
         main.removeCallbacks(deliverRunnable)
         destroy()
         scheduleUnmute()
@@ -115,10 +148,20 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         if (!finishing) return
         finishing = false
         main.removeCallbacks(deliverRunnable)
-        val text = segments.joinToString(" ").trim()
+        val text = heardSoFar()
         destroy()
         scheduleUnmute()
         cb.onFinal(text)
+    }
+
+    private fun heardSoFar() = (segments + partial).joinToString(" ").trim()
+
+    private fun fail(reason: String) {
+        active = false
+        main.removeCallbacks(limitRunnable)
+        scheduleUnmute()
+        val text = heardSoFar()
+        if (text.isEmpty()) cb.onError(reason) else { destroy(); cb.onCutShort(text, reason) }
     }
 
     private fun destroy() {
@@ -142,13 +185,15 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            val p = best(partialResults) ?: return
+            val p = best(partialResults)
+            if (p.isNullOrBlank()) return
+            partial = p
             cb.onPartial((segments + p).joinToString(" "))
         }
 
         override fun onResults(results: Bundle?) {
             val r = best(results)
-            if (!r.isNullOrBlank()) segments.add(r)
+            if (!r.isNullOrBlank()) { segments.add(r); partial = "" } else if (active) keepPartial()
             if (active) main.postDelayed({ if (active) listen() }, 80) else deliver()
         }
 
@@ -157,18 +202,13 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
                 when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH,
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
-                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                        keepPartial()
                         main.postDelayed({ if (active) listen() }, 150)
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
-                        active = false
-                        scheduleUnmute()
-                        cb.onError("Microphone permission missing. Open the OpenFlow app.")
                     }
-                    else -> {
-                        active = false
-                        scheduleUnmute()
-                        cb.onError("Speech recognition error ($error)")
-                    }
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                        fail("Microphone permission missing. Open the OpenFlow app.")
+                    else -> fail(SpeechErrors.message(error))
                 }
             } else {
                 deliver()

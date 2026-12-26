@@ -15,8 +15,24 @@ object Cleanup {
         Regex("""([,.?!]?)\s*\b""" + Regex.escape(w) + """\b[,.?!]?""", I) to rep
     }
 
-    private val SCRATCH = Regex("""[,.]?\s*\b(?:scratch that|delete that|forget that)\b[,.]?\s*""", I)
-    private val CORRECT = Regex("""[,;]?\s*\b(?:no,? wait|i mean|actually no)\b[,.]?\s*""", I)
+    // The spoken commands below are also ordinary words ("don't forget that...", "what I mean by that"), so they
+    // act only as a clause of their own: after punctuation or a hesitation, and (to delete) before one too.
+    private const val HESITATION = """(?:(?:um+|uh+|uhm+|erm+|er)\b[,.]?\s+)"""
+    private const val LEAD_IN = """(?:(?:um+|uh+|uhm+|erm+|er|oh|no|wait|actually|sorry|okay|ok)\b[,.]?\s+)"""
+    private const val CLAUSE_OVER = """\b(?:\s*[,.!;:…—–]+\s*|[ \t]*\n\s*|\s+(?=$HESITATION)|\s*$)"""
+    // "Hey Sam, delete that." is a message: after only a comma, "delete/forget that" needs words to follow it.
+    private val SCRATCH = Regex(
+        """(?:^\s*$LEAD_IN*|[,.!?;:…—–\n]+\s*$LEAD_IN*|\s$LEAD_IN+)scratch that$CLAUSE_OVER""" +
+            """|[.!?;…—–\n]+\s*$HESITATION*(?:delete|forget) that(?![,.]?\s*please\b)$CLAUSE_OVER""" +
+            """|(?:,\s*$HESITATION*|\s$HESITATION+)(?:delete|forget) that(?![,.]?\s*please\b)$CLAUSE_OVER(?=\S)""", I
+    )
+    // Not "no wait time", "actually no one", or "I mean" before a new clause ("I mean it", "I mean, we left").
+    private val CORRECT = Regex(
+        """(?:(?:[,;…—–]\s*|(?<=[.!\n])\s*)$HESITATION*|\s$HESITATION+)""" +
+            """(?:no,? wait\b(?!\s+(?:times?|lists?|at all|for|until|till|here)\b)(?![,.]?\s+(?:and|or)\b)|actually no\b(?!\s+(?:one|longer|more|matter)\b))[,.]?\s*""" +
+            """|(?:(?:[,;…—–]|\.{2,})\s*$HESITATION*|\s$HESITATION+)(i mean)\b""" +
+            """(?![,.]?\s*(?:i|we|you|he|she|it|they|there|that|this|these|those|who|what|when|if|how|why|because)\b)[,.]?\s*""", I
+    )
     private val STUTTER = Regex("""\b(\w+)(?:\s+\1\b)+""", I)
     private val STUTTER_EXEMPT = setOf("had", "that")
 
@@ -30,17 +46,45 @@ object Cleanup {
     private val FIRST_WORD_BREAK = Regex("""^[^,.!?;\n]+""")
     private val WHITESPACE = Regex("\\s+")
     // "a period of time", "the new line of phones": the word is meant, not the punctuation.
-    private val DETERMINER_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|per|my|your|our)\s*$""", I)
+    // Not the "that" of "scratch that comma buy eggs".
+    private val DETERMINER_BEFORE = Regex("""\b(?:a|an|the|this|(?<!scratch )that|each|every|per|my|your|our)\s*$""", I)
     private val OF_AFTER = Regex("""^\s*of\b""", I)
+    // "trial period", "a long period", "a 30 day period". Words that also end sentences ("too long period") count
+    // only after a determiner.
+    private val PERIOD_NOUN_BEFORE = Regex(
+        """(?:\b(?:trial|(?<!further )notice|grace|probation|probationary|cooling[- ]off|incubation|transition|""" +
+            """transitional|billing|reporting|retention|rental|menstrual|another|their|its)""" +
+            """|\b(?:a|an|the|this|that|each|every|my|your|our|their|its)\s+(?:very\s+)?(?:long|longer|short|shorter|""" +
+            """brief|limited|extended|entire|whole|same|current|previous|following|initial|final|first|second|third|""" +
+            """last|next|difficult|busy|quiet|waiting|time)""" +
+            """|\b(?:\d{2,}|[2-9]|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety)[- ]""" +
+            """(?:minute|hour|day|week|month|year))\s*$""", I
+    )
+    // "the contract period ends Friday", "a period drama".
+    private val PERIOD_NOUN_AFTER = Regex(
+        """^\s*(?:ends|ended|starts|started|begins|began|expires|expired|lasts|lasted|dramas?|pieces?|pains?|cramps?)\b""", I
+    )
+
+    // "the exam period is in May": any word after a determiner, when a verb follows.
+    private val DETERMINER_WORD_BEFORE = Regex("""\b(?:a|an|the|this|that|each|every|my|your|our|their|its)\s+[\w'-]+\s*$""", I)
+    private val VERB_AFTER = Regex("""^\s*(?:is|was|will|has|had)\b""", I)
+    // Where the current sentence starts: a correction never deletes further back than this.
+    private val SENTENCE_HEAD = Regex("""^[\s\S]*(?:[.!?][ \t\n]+|\n)""")
+
+    private fun periodIsAWord(before: String, after: String) =
+        PERIOD_NOUN_BEFORE.containsMatchIn(before) || PERIOD_NOUN_AFTER.containsMatchIn(after) ||
+            (DETERMINER_WORD_BEFORE.containsMatchIn(before) && VERB_AFTER.containsMatchIn(after))
 
     fun spokenPunctuation(text: String): String {
         var t = text
         for ((rx, rep) in SPOKEN_RES) {
             val src = t
             t = rx.replace(src) { m ->
-                if (DETERMINER_BEFORE.containsMatchIn(src.substring(0, m.range.first)) ||
-                    OF_AFTER.containsMatchIn(src.substring(m.range.last + 1))) return@replace m.value
+                val before = src.substring(0, m.range.first)
+                val after = src.substring(m.range.last + 1)
                 val lead = m.groupValues[1]
+                if (DETERMINER_BEFORE.containsMatchIn(before) || OF_AFTER.containsMatchIn(after)) return@replace m.value
+                if (lead.isEmpty() && m.value.contains("period", ignoreCase = true) && periodIsAWord(before, after)) return@replace m.value
                 if (rep.startsWith("\n")) (if (lead == "." || lead == "?" || lead == "!") lead else "") + rep else rep
             }
         }
@@ -63,22 +107,34 @@ object Cleanup {
     /** "Send it to John, no wait, to Mike." -> "Send it to Mike." (the correction replaces as many words as it has) */
     fun selfCorrect(text: String): String {
         var t = text
+        var from = 0
         while (true) {
-            val m = CORRECT.find(t) ?: return t
+            val m = CORRECT.find(t, from) ?: return t
             val before = t.substring(0, m.range.first).trimEnd()
             val after = t.substring(m.range.last + 1)
             val mm = FIRST_WORD_BREAK.find(after)
             if (mm == null) {
                 t = before + " " + after
+                from = 0
                 continue
             }
-            val n = mm.value.trim().split(WHITESPACE).filter { it.isNotEmpty() }.size
+            val n = wordCount(mm.value)
+            // "It was late, I mean the kids were asleep": longer than what it would replace, so not a correction.
+            if (m.groupValues[1].isNotEmpty() && n > wordCount(before.substring(before.lastIndexOfAny(charArrayOf('.', '!', '?', '\n')) + 1))) {
+                from = m.range.last + 1
+                continue
+            }
             val words = before.split(" ").toMutableList()
             words[words.size - 1] = words.last().trimEnd(',', ';')
-            val kept = if (n < words.size) words.subList(0, words.size - n) else emptyList()
+            val core = before.trimEnd('.', '!', '?', ' ')
+            val drop = minOf(n, wordCount(core.substring(SENTENCE_HEAD.find(core)?.value?.length ?: 0)))
+            val kept = if (drop < words.size) words.subList(0, words.size - drop) else emptyList()
             t = (kept.joinToString(" ") + " " + after).trim()
+            from = 0 // the text got shorter
         }
     }
+
+    private fun wordCount(text: String) = text.split(WHITESPACE).count { it.isNotEmpty() }
 
     // "Can you, uh, can you" or "Can you,. Can you": up to three words started again after a hesitation, which
     // the recognizer writes as a filler, as ",." or as an ellipsis. A plain full stop is not one.

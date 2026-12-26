@@ -12,7 +12,7 @@ Known limits: lists and email layout follow set phrases, and the speech model ca
 ### Installing (read this first)
 
 **Android 8.0+:** download `OpenFlow-Android.apk` below on your phone and open it. Allow your browser to *install unknown apps* if asked, and tap **Install anyway** if Play Protect warns (it does that for any app outside the Play Store).
-Then open OpenFlow and do the four setup steps **in order**: 1) allow the microphone, 2) open Accessibility (Android says *Restricted setting*, which is expected), 3) **App info → ⋮ → Allow restricted settings**, 4) turn on OpenFlow. Then download **Whisper Small** under *Settings → Speech* for much better accuracy.
+Then open OpenFlow and do the four setup steps **in order**: 1) allow the microphone, 2) open Accessibility (Android says *Restricted setting*, which is expected), 3) **App info → ⋮ → Allow restricted settings**, 4) turn on OpenFlow. Then tap step 5, **Keep speech on this phone**, to download the speech model (or later under *Settings → Speech*).
 *(The ⋮ entry only appears after step 2 has been blocked once.)* Guide: [docs/INSTALL-ANDROID.md](https://github.com/PremKishore27/openflow/blob/main/docs/INSTALL-ANDROID.md)
 
 **Updating:** *Settings → About → Check for updates*, then install over the old version. *Coming from 0.10 or older? Uninstall once first (those builds used a temporary key).*

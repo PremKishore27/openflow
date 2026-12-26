@@ -40,6 +40,9 @@ data class Palette(
     val warnBg: Int,
     val bad: Int
 ) {
+    /** Borders of controls: strong enough to see (3:1), unlike [line], which only separates rows. */
+    val edge: Int get() = if (night) 0xFF6E6E76.toInt() else 0xFF8E8D87.toInt()
+
     companion object {
         const val YELLOW = 0xFFF2C230.toInt()
         const val VINYL = 0xFF0B0B0F.toInt()
@@ -182,7 +185,7 @@ class Kit(val ctx: Context, val p: Palette = Palette.of(ctx)) {
         textSize = Role.BODY.sp
         setTextColor(p.ink)
         setHintTextColor(p.sub)
-        background = rounded(p.field, 12, p.line)
+        background = rounded(p.field, 12, p.edge)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         minHeight = dp(48)
         // No contentDescription: TalkBack reads the hint when empty and the text when filled; a description
@@ -213,7 +216,7 @@ class Kit(val ctx: Context, val p: Palette = Palette.of(ctx)) {
         val (bg, fg) = when (style) {
             ButtonStyle.FILLED -> pill(p.accent) to p.onAccent
             ButtonStyle.LABEL -> pill(p.label) to p.onLabel
-            ButtonStyle.OUTLINE -> pill(0, if (p.night) 0xFF5A5A60.toInt() else 0xFF8E8D87.toInt()) to p.ink
+            ButtonStyle.OUTLINE -> pill(0, p.edge) to p.ink
             ButtonStyle.TEXT -> null to p.ink
         }
         setTextColor(fg)
@@ -234,7 +237,7 @@ class Kit(val ctx: Context, val p: Palette = Palette.of(ctx)) {
         ellipsize = TextUtils.TruncateAt.END
         setPadding(dp(12), dp(8), dp(12), dp(8))
         setTextColor(if (selected) p.onLabel else p.ink)
-        background = ripple(if (selected) pill(p.label) else pill(0, p.line), pill(0xFFFFFFFF.toInt()))
+        background = ripple(if (selected) pill(p.label) else pill(0, p.edge), pill(0xFFFFFFFF.toInt()))
         isSelected = selected
         isClickable = true
         isFocusable = true
@@ -269,7 +272,8 @@ class Kit(val ctx: Context, val p: Palette = Palette.of(ctx)) {
         return if (done) View(ctx).apply {
             background = android.graphics.drawable.LayerDrawable(arrayOf(
                 GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.good) },
-                android.graphics.drawable.InsetDrawable(Glyph(Glyph.Kind.CHECK, 0xFFFFFFFF.toInt(), 2.6f), dp(6))
+                // The dark theme's green is light, so its check must be dark to be seen.
+                android.graphics.drawable.InsetDrawable(Glyph(Glyph.Kind.CHECK, if (p.night) p.ground else 0xFFFFFFFF.toInt(), 2.6f), dp(6))
             ))
             layoutParams = ViewGroup.LayoutParams(size, size)
         } else text("$n", Role.LABEL, if (current) p.onLabel else p.ink).apply {

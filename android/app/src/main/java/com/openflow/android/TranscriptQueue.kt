@@ -22,7 +22,9 @@ class TranscriptQueue(
         Thread(r, "openflow-transcribe").apply { isDaemon = true }
     },
     /** Posted just before onFinal: what the pieces said, and what the whole recording said if heard again. */
-    private val onHeard: (pieces: String, whole: String?) -> Unit = { _, _ -> }
+    private val onHeard: (pieces: String, whole: String?) -> Unit = { _, _ -> },
+    /** A piece failed after others were transcribed: hand those over instead of dropping them. */
+    private val onCutShort: (text: String, reason: String) -> Unit = { _, reason -> onError(reason) }
 ) {
     @Volatile private var cancelled = false
     @Volatile private var failed = false
@@ -64,7 +66,8 @@ class TranscriptQueue(
             failed = true
             try { onFailure() } catch (_: Throwable) {}   // on this worker thread, at once: e.g. stop the microphone
             val msg = "Speech model failed: ${(t.message ?: t.javaClass.simpleName).take(60)}"
-            post(Runnable { if (!cancelled) onError(msg) })
+            val kept = parts.joinToString(" ")
+            post(Runnable { if (!cancelled) { if (kept.isEmpty()) onError(msg) else onCutShort(kept, msg) } })
             return
         }
         if (cancelled) return

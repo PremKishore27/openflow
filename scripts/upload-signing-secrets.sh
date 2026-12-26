@@ -4,7 +4,7 @@
 # Needs the GitHub CLI (gh), logged in with access to the repository.
 set -euo pipefail
 
-DIR="${1:-$HOME/openflow-signing}"
+DIR="${1:-$HOME/GitHub/openflow-signing}"
 REPO="PremKishore27/openflow"
 JKS="$DIR/openflow-release.jks"
 INFO="$DIR/KEEP-SAFE-passwords.txt"

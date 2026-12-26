@@ -36,9 +36,9 @@ Android asks for this before it installs any app from outside the Play Store.
 2. If **Play Protect** says the app is unrecognised or unsafe, tap **More details**, then **Install anyway**. It does this for apps that don't come from the Play Store.
 3. Tap **Open**.
 
-**You should see:** a screen called **Set up OpenFlow** with four steps.
+**You should see:** a screen called **Set up OpenFlow** with four needed steps and a recommended fifth, the speech model.
 
-## Step 4: Set up OpenFlow (four steps, in this order)
+## Step 4: Set up OpenFlow (four steps in this order, then the model)
 
 Each step opens the right Android screen. Come back to OpenFlow after each one. The next step to do is yellow, and finished steps show a green check.
 
@@ -72,7 +72,7 @@ OpenFlow uses accessibility only to show its bubble and to type your words into 
 
 ## Step 5: Download a speech model (recommended)
 
-Without a model, OpenFlow uses your phone's built-in speech recognizer. That is less accurate, and it **usually sends your voice to Google**. A model is free, works offline and keeps your voice on the phone.
+You can start this from step 5 on the setup screen. Without a model, OpenFlow uses your phone's built-in speech recognizer. That is less accurate, and it **usually sends your voice to Google**. A model is free, works offline and keeps your voice on the phone.
 
 1. In OpenFlow, open the **Settings** tab. The first card is **Speech**.
 2. Choose one model:

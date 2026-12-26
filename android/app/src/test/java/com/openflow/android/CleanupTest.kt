@@ -31,6 +31,20 @@ class CleanupTest {
         assertEquals("Meet at 4.", Cleanup.clean("um, meet at 3, no wait, 4."))
     }
 
+    /** Command words inside an ordinary sentence. More examples are in shared-tests/formatting-cases.tsv. */
+    @Test fun ordinarySentencesKeepEveryWord() {
+        for (s in listOf(
+            "Call John and don't forget that the meeting moved",
+            "Please delete that file",
+            "Do you know what I mean by that",
+            "The trial period ends Friday",
+            "There is no wait time at the clinic."
+        )) assertEquals(s, Cleanup.clean(s))
+    }
+
+    @Test fun periodStillEndsASentence() =
+        assertEquals("Send the file. Call me later.", Cleanup.clean("send the file period call me later period"))
+
     @Test fun dictionaryAndSnippets() {
         assertEquals("iPhone sales are up", Cleanup.clean("iphone sales are up", mapOf("iphone" to "iPhone")))
         assertEquals("Send it to a@b.de", Cleanup.clean("Send it to my email", snippets = mapOf("my email" to "a@b.de")))

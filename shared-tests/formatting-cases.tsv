@@ -25,6 +25,49 @@ default	no	At this point one of us has to go.	At this point one of us has to go.
 default	no	So, I think we should go.	So, I think we should go.
 default	no	Hi Priya, can you send the file?	Hi Priya, can you send the file?
 default	no	See you soon. Thanks.	See you soon. Thanks.
+# ---- "scratch that", "delete that", "forget that" are commands only as a clause of their own
+default	no	I'm home. Meet at 3. Scratch that. Meet at 4.	I'm home. Meet at 4.
+default	no	Buy milk, scratch that, buy eggs.	Buy eggs.
+default	no	Buy milk, delete that, buy eggs.	Buy eggs.
+default	no	I'm home. Buy milk. Forget that. Buy eggs.	I'm home. Buy eggs.
+default	no	buy milk comma scratch that comma buy eggs	Buy eggs
+default	no	Late, I mean the kids slept, no wait, they were all still up by then	They were all still up by then
+default	no	I'm home. Meet at 3, um, scratch that, uh, meet at 4.	I'm home. Meet at 4.
+default	no	I'm home. Meet at 3. No, scratch that. Meet at 4.	I'm home. Meet at 4.
+default	no	One is done. Two is done. Scratch that. Scratch that. Three is done.	Three is done.
+default	no	Call John and don't forget that the meeting moved	Call John and don't forget that the meeting moved
+default	no	Please delete that file	Please delete that file
+default	no	The file is old. Delete that file today.	The file is old. Delete that file today.
+default	no	I can't reach it. Please scratch that itch.	I can't reach it. Please scratch that itch.
+default	no	Hey Sam, please delete that.	Hey Sam, please delete that.
+default	no	Hey Sam, delete that.	Hey Sam, delete that.
+default	no	Delete that, please.	Delete that, please.
+default	no	Did you forget that? I did.	Did you forget that? I did.
+# ---- "I mean", "no wait", "actually no" correct only after a pause
+default	no	Send it to John, I mean, to Mike.	Send it to Mike.
+default	no	Meet at 3 um I mean 4.	Meet at 4.
+default	no	Meet at 3. No wait, 4.	Meet at 4.
+default	no	Do you know what I mean by that	Do you know what I mean by that
+default	no	I love you, I mean it.	I love you, I mean it.
+default	no	I'm tired. I mean, it's late.	I'm tired. I mean, it's late.
+default	no	It was late, I mean, we had already eaten.	It was late, I mean, we had already eaten.
+default	no	It was late, I mean the kids were asleep.	It was late, I mean the kids were asleep.
+default	no	I mean the red one.	I mean the red one.
+default	no	There is no wait time at the clinic.	There is no wait time at the clinic.
+default	no	There was actually no reason to go.	There was actually no reason to go.
+# ---- "period" the word, and "period" the full stop
+default	no	The trial period ends Friday	The trial period ends Friday
+default	no	The trial period.	The trial period.
+default	no	My notice period is three months	My notice period is three months
+default	no	It took a long period of time	It took a long period of time
+default	no	We waited for a long period	We waited for a long period
+default	no	The return window is a 30 day period	The return window is a 30 day period
+default	no	The contract period ends Friday	The contract period ends Friday
+default	no	I watched a good period drama	I watched a good period drama
+default	no	send the file period call me later period	Send the file. Call me later.
+default	no	that took too long period let's go	That took too long. Let's go
+default	no	closed until further notice period	Closed until further notice.
+default	no	lunch is at one period	Lunch is at one.
 # ---- email layout
 default	yes	Hi Priya, thanks for the update. I will check it today. Best regards, Sam.	Hi Priya,\n\nThanks for the update. I will check it today.\n\nBest regards,\nSam
 formal	yes	Dear Mr. Rao, the report is attached. Kind regards, Anna Lee	Dear Mr. Rao,\n\nThe report is attached.\n\nKind regards,\nAnna Lee
@@ -37,3 +80,11 @@ default	no	Hi Priya, thanks for the update. Best regards, Sam.	Hi Priya,\n\nThan
 default	yes	Hey can you, send the file today.	Hey can you, send the file today.
 default	no	We discussed three things. It was long, boring and pointless.	We discussed three things. It was long, boring and pointless.
 default	yes	Good morning Priya, the build is ready.	Good morning Priya,\n\nThe build is ready.
+# ---- review 2026-12-26: ordinary sentences that must survive
+default	no	Should I leave? No, wait for me.	Should I leave? No, wait for me.
+default	no	Did you like it? Actually no, I hated it.	Did you like it? Actually no, I hated it.
+default	no	There were no lines, no wait, and no fees.	There were no lines, no wait, and no fees.
+default	no	I found a duplicate entry. Delete that, please.	I found a duplicate entry. Delete that, please.
+default	no	The exam period is in May	The exam period is in May
+default	no	I'm home. Meet at 3. No wait, let's meet at half past four.	I'm home. Let's meet at half past four.
+default	no	Send it for Monday, no wait, for Tuesday.	Send it for Tuesday.
