@@ -88,6 +88,7 @@ class LocalDictation(
                 return
             }
             var empty = 0
+            var ready = false
             while (recording) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) {
@@ -97,6 +98,7 @@ class LocalDictation(
                     continue
                 }
                 empty = 0
+                if (!ready) { ready = true; main.post { if (recording && !cancelled) cb.onReady() } }
                 var sum = 0.0
                 val take = minOf(n, limit - total).coerceAtLeast(0)
                 val chunk = FloatArray(take)

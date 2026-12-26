@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.animation.PathInterpolator
@@ -32,6 +33,8 @@ class BubbleView(private val ctx: Context) {
 
     val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
     val note = TextView(ctx)
+    /** Exact | Clean | Formal | Chill, above the note for a few seconds after typing. */
+    val versions = LinearLayout(ctx)
     val cancel = View(ctx)
     val done = View(ctx)
     val center = FrameLayout(ctx)
@@ -68,6 +71,13 @@ class BubbleView(private val ctx: Context) {
             visibility = View.GONE
             isSoundEffectsEnabled = false
         }
+        versions.apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = capsule(NOTE_FILL, 24)
+            setPadding(dp(4), 0, dp(4), 0)
+            visibility = View.GONE
+        }
+        root.addView(versions, LinearLayout.LayoutParams(dp(WIDE_DP), dp(48)).apply { bottomMargin = dp(6) })
         root.addView(note, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(8) })
 
         roundButton(cancel, 0x33FFFFFF, Glyph(Glyph.Kind.CLOSE, 0xFFFFFFFF.toInt(), 2.4f))
@@ -172,7 +182,7 @@ class BubbleView(private val ctx: Context) {
     fun setAnchorShift(px: Float) { pill.shift = px }
 
     private fun updateFrame() {
-        val wide = mode != Mode.IDLE || morph != null || note.visibility != View.GONE
+        val wide = mode != Mode.IDLE || morph != null || note.visibility != View.GONE || versions.visibility != View.GONE
         val w = dp(if (wide) WIDE_DP else ICON)
         if (w == frameWidth) return
         frameWidth = w
@@ -190,8 +200,43 @@ class BubbleView(private val ctx: Context) {
         applyNote()
     }
 
+    /** One button per version, [picked] marked. An empty list takes the row away. */
+    fun setVersions(options: List<Version>, picked: Version?, onPick: (Version) -> Unit = {}) {
+        versions.removeAllViews()
+        for (v in options) {
+            val on = v == picked
+            val b = TextView(ctx).apply {
+                text = v.label
+                contentDescription = v.spoken
+                isSelected = on
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (on) 0xFF141416.toInt() else 0xFFFFFFFF.toInt())
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                // The touch target is the full 48 dp; only the drawn pill is smaller.
+                if (on) background = InsetDrawable(GradientDrawable().apply {
+                    setColor(Palette.YELLOW); cornerRadius = dp(18).toFloat()
+                }, dp(1), dp(6), dp(1), dp(6))
+                isClickable = true
+                isSoundEffectsEnabled = false
+                setOnClickListener { onPick(v) }
+            }
+            versions.addView(b, LinearLayout.LayoutParams(0, -1, 1f))
+        }
+        showVersions()
+    }
+
+    /** Hidden while the bubble is being dragged, like the note. */
+    private fun showVersions() {
+        versions.visibility = if (versions.childCount > 0 && drag == Drag.NONE) View.VISIBLE else View.GONE
+        updateFrame()
+    }
+
     fun setDrag(d: Drag) {
         drag = d
+        showVersions()
         applyNote()
         applyLook()
     }

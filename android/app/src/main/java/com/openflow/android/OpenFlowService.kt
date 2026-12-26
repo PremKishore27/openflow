@@ -89,7 +89,22 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private fun holding() =android.os.SystemClock.uptimeMillis() < holdUntil
     private val refreshRunnable = Runnable { refresh() }
     private val clearBubble = Runnable { setBubble("") }
-    private val expireUndo = Runnable { undoText = null; setBubble("") }
+    private val expireUndo = Runnable { dropUndo(); setBubble("") }
+
+    /** The versions of the text just typed; offered for as long as Undo is. */
+    private var versionOptions: List<Versions.Option> = emptyList()
+    private val VERSIONS_MS = 10_000L
+
+    /** Ends the undo offer and takes the version buttons away. */
+    private fun dropUndo() {
+        undoText = null
+        versionOptions = emptyList()
+        main.removeCallbacks(expireUndo)
+        if (::ui.isInitialized) ui.setVersions(emptyList(), null)
+    }
+
+    private fun offerVersions(picked: Version) =
+        ui.setVersions(versionOptions.map { it.version }, picked) { pickVersion(it) }
 
     private val ICON = BubbleView.ICON
 
@@ -390,9 +405,8 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         // Drop any copy or undo offer: otherwise holding() keeps the bubble up and the offer comes back later.
         copyText = null
         holdUntil = 0L
-        undoText = null
+        dropUndo()
         main.removeCallbacks(expireCopy)
-        main.removeCallbacks(expireUndo)
         setBubble("")
         main.removeCallbacks(hideRunnable)
         hide()
@@ -501,12 +515,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val editing = hasSelection(node) && prefs.aiReady()
         mode = if (editing) "edit" else "dictate"
         pendingSelection = if (editing) selectedText(node) else ""
-        undoText = null
+        dropUndo()
         copyText = null
         holdUntil = 0L
         cutNote = null
         main.removeCallbacks(expireCopy)
-        main.removeCallbacks(expireUndo)
         state = State.LISTENING
         engine?.cancel()   // never let an older engine deliver into this dictation
         var spec = localSpec()
@@ -522,13 +535,15 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         spokenSeconds = 0.0
         heard = ""                   // the speech model's raw text for this dictation
         // A crash note or the edit prompt matters more than the hold hint, so the hint never replaces them.
-        setBubble(note ?: when {
-            editing -> "Say how to change the selected text"
+        // The bubble says "Listening" and buzzes only once the microphone is open, so no first words are lost.
+        readyMessage = when {
+            note != null || editing -> ""   // these stay up: they matter more
             hold -> "Listening. Let go to type it"
             else -> "Listening…"
-        })
+        }
+        waitingForMic = true
+        setBubble(note ?: if (editing) "Say how to change the selected text" else "Starting…")
         applyState()
-        haptic(false)
         engine?.start()
     }
 
@@ -636,6 +651,16 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     }
 
     // ---------- Dictation.Callback ----------
+    private var waitingForMic = false
+    private var readyMessage = ""
+
+    override fun onReady() {
+        if (!waitingForMic || state != State.LISTENING) return
+        waitingForMic = false
+        haptic(false)
+        if (readyMessage.isNotEmpty()) setBubble(readyMessage, announce = false)
+    }
+
     override fun onLevel(level: Float) { wave.push(level) }
 
     override fun onPartial(text: String) { if (state == State.LISTENING) setBubble(text.takeLast(120), announce = false) }
@@ -728,6 +753,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val cleaned = result.text
         val submit = result.submit
         val protectedWords = Cleanup.protectedWords(dict, emptyMap(), vocab)
+        fun versionsOf(clean: String, before: String) =
+            if (!prefs.showVersions || submit) emptyList()
+            else Versions.of(text, clean) { ContextFit.fit(it, before, protectedWords) }
         // Checked before the field is read (its text may go to the cloud as context) and again before writing.
         val node = guardedTarget(gen) { v -> refuse(v, cleaned, dictation = true) } ?: return
         val (s, _) = selection(node)
@@ -746,11 +774,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                 val r = try { Llm.polish(cleaned, style, ctx, prefs) } catch (t: Throwable) { CloudResult.Failed(t.javaClass.simpleName) }
                 val (polished, polishNote) = CloudAi.choose(cleaned, r)
                 main.post {
-                    if (gen == generation) insert(ContextFit.fit(polished, before, protectedWords), submit, note ?: polishNote, gen)
+                    if (gen == generation) insert(ContextFit.fit(polished, before, protectedWords), submit, note ?: polishNote, gen, versionsOf(polished, before))
                 }
             }.start()
         } else {
-            insert(ContextFit.fit(cleaned, before, protectedWords), submit, note, gen)
+            insert(ContextFit.fit(cleaned, before, protectedWords), submit, note, gen, versionsOf(cleaned, before))
         }
     }
 
@@ -789,17 +817,10 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         val cur = fieldText(node)
         val (s, e) = selection(node)
         val out = cur.substring(0, s) + text + cur.substring(e)
-        val ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, out)
-        })
-        if (ok) node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, s + text.length)
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, s + text.length)
-        })
-        return ok
+        return setText(node, out, s + text.length)
     }
 
-    private fun insert(text: String, submit: Boolean, note: String?, gen: Int) {
+    private fun insert(text: String, submit: Boolean, note: String?, gen: Int, versions: List<Versions.Option>) {
         // Never into another field, app or a password box; the text is then kept and offered to copy.
         val node = guardedTarget(gen) { v -> refuse(v, text.trim(), dictation = true) } ?: return
         val start = selection(node).first
@@ -815,7 +836,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         undoStart = start
         undoText = text
         main.removeCallbacks(expireUndo)
-        main.postDelayed(expireUndo, readingTime(6000))
+        versionOptions = if (versions.size > 1) versions else emptyList()
+        main.postDelayed(expireUndo, readingTime(if (versionOptions.isEmpty()) 6000 else VERSIONS_MS))
+        offerVersions(Version.CLEAN)
         idle(if (message != null) "$message · Tap to undo" else "Typed. Tap to undo", icon = Glyph.Kind.UNDO)
     }
 
@@ -833,6 +856,43 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         }.start()
     }
 
+    /** Swaps the text just typed for another version of it, if it is still exactly where we put it. */
+    private fun pickVersion(v: Version) {
+        val old = undoText ?: return
+        val new = versionOptions.firstOrNull { it.version == v }?.text ?: return
+        val node = currentField()
+        if (node == null || !WriteGuard.sameField(undoField, fieldRef(node))) {
+            dropUndo()
+            setBubble("Can't change it here", 1500)
+            return
+        }
+        val swapped = Versions.swap(fieldText(node), undoStart, old, new)
+        if (swapped == null) {
+            dropUndo()
+            setBubble("Can't change it: you've typed since", 2000)
+            return
+        }
+        val ok = new == old || setText(node, swapped, undoStart + new.length)
+        if (!ok) { setBubble("This app didn't accept the change", 2000); return }
+        haptic(false)
+        undoText = new
+        offerVersions(v)
+        main.removeCallbacks(expireUndo)
+        main.postDelayed(expireUndo, readingTime(VERSIONS_MS))
+        setBubble("${v.label}. Tap to undo", icon = Glyph.Kind.UNDO)
+    }
+
+    private fun setText(node: AccessibilityNodeInfo, text: String, cursor: Int): Boolean {
+        val ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        })
+        if (ok) node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
+        })
+        return ok
+    }
+
     /** Removes the last dictation if it is still exactly where we put it. */
     private fun undo() {
         val s = undoText ?: return
@@ -840,8 +900,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         if (node == null || !WriteGuard.sameField(undoField, fieldRef(node))) {
             // Only in the box the text went into, and never in a password box.
             setBubble("Can't undo here", 1500)
-            undoText = null
-            main.removeCallbacks(expireUndo)
+            dropUndo()
             return
         }
         val cur = fieldText(node)
@@ -858,8 +917,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         } else {
             setBubble("Can't undo: you've typed since", 1500)
         }
-        undoText = null
-        main.removeCallbacks(expireUndo)
+        dropUndo()
     }
 
     companion object {

@@ -96,6 +96,10 @@ class Prefs(ctx: Context) {
         get() = sp.getStringSet("mutedStreams", null)?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
         set(v) { sp.edit().putStringSet("mutedStreams", v.map { it.toString() }.toSet()).apply() }
 
+    var showVersions: Boolean
+        get() = sp.getBoolean("showVersions", true)
+        set(v) { sp.edit().putBoolean("showVersions", v).apply() }
+
     var muteSounds: Boolean
         get() = sp.getBoolean("muteSounds", true)
         set(v) { sp.edit().putBoolean("muteSounds", v).apply() }

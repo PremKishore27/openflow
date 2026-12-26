@@ -63,6 +63,7 @@ Pick your device and follow the two pages in order.
 | 📋 | **Smart layout** | Numbered and bulleted lists from set spoken patterns, and email greetings and sign-offs on their own lines |
 | 📖 | **Your words** | A dictionary for names, and snippets that turn "my email" into your address |
 | 🎭 | **Writing styles** | Formal, casual or very casual. Android can choose per app |
+| 🔀 | **Pick the version (Android)** | After typing, one tap swaps the text: Exact, Clean, Formal or Chill. Offline and free |
 | 🏠 | **History and numbers** | Kept on your phone, and you can switch it off |
 | ✨ | **Optional cloud AI (Android)** | Off by default. Your own [Groq](https://console.groq.com) or Anthropic key adds polishing and editing by voice |
 

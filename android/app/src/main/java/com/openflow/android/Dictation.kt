@@ -19,6 +19,8 @@ import android.speech.SpeechRecognizer
  */
 class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngine {
     interface Callback {
+        /** The microphone is really open: words said from now on are heard. May come more than once. */
+        fun onReady() {}
         fun onLevel(level: Float)
         fun onPartial(text: String)
         fun onFinal(text: String)
@@ -174,13 +176,14 @@ class Dictation(private val ctx: Context, private val cb: Callback) : SpeechEngi
         b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onReadyForSpeech(params: Bundle?) { if (active) cb.onReady() }
         override fun onBeginningOfSpeech() {}
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
 
         override fun onRmsChanged(rmsdB: Float) {
+            if (active) cb.onReady()   // some recognizers never say they are ready
             cb.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
         }
 

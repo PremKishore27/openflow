@@ -48,6 +48,8 @@ class BubbleRenderTest {
             .also { shot(it, "3-hold-to-talk") }
         listening().apply { setMode(BubbleView.Mode.WORKING); setMessage("Transcribing…") }.also { shot(it, "4-working") }
         bubble().apply { setMessage("Typed. Tap to undo", Glyph.Kind.UNDO) }.also { shot(it, "5-undo") }
+        bubble().apply { setVersions(Version.values().toList(), Version.CLEAN); setMessage("Typed. Tap to undo", Glyph.Kind.UNDO) }
+            .also { shot(it, "5b-versions") }
         bubble().apply { setMessage("The text box changed, nothing typed. Tap to copy what you said", Glyph.Kind.COPY) }
             .also { shot(it, "6-copy-offer") }
         bubble().apply { setDrag(BubbleView.Drag.MOVING) }.also { shot(it, "7-dragging") }

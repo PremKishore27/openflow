@@ -49,6 +49,8 @@ class SettingsScreen(a: SettingsActivity) : Screen(a) {
         kit.divider(typing)
         typing.addView(kit.switchRow("Say “press enter” to send", "Say it at the very end of a message. Needs Android 11 or newer.", prefs.pressEnter) { prefs.pressEnter = it }.first.view)
         kit.divider(typing)
+        typing.addView(kit.switchRow("Pick the version", "After typing, buttons on the bubble swap the text: Exact, Clean, Formal or Chill.", prefs.showVersions) { prefs.showVersions = it }.first.view)
+        kit.divider(typing)
         typing.addView(kit.switchRow("Silence microphone beeps", "Mutes the phone's start and stop beeps while you dictate, then puts your volume back.", prefs.muteSounds) { prefs.muteSounds = it }.first.view)
         col.addView(typing, kit.cardParams())
 

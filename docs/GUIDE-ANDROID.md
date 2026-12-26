@@ -29,7 +29,7 @@ A walk through everything you can do, one procedure at a time. Not installed yet
 
    <img src="assets/android-bubble-idle.png" width="360" alt="Computer render of the floating bubble resting over text">
 
-3. **Tap the bubble.** It grows into a bar with a grey **cancel** button, moving sound bars, a timer and a yellow **done** button.
+3. **Tap the bubble.** It says "Starting…", then buzzes and says "Listening…": now speak. It grows into a bar with a grey **cancel** button, moving sound bars, a timer and a yellow **done** button.
 4. **Talk normally.** Your words appear above the bar. With a downloaded model they arrive a piece at a time, at your pauses.
 
    <img src="assets/android-bubble-listening.png" width="360" alt="Computer render of the listening bar with live text, timer and done button">
@@ -38,7 +38,8 @@ A walk through everything you can do, one procedure at a time. Not installed yet
 
    <img src="assets/android-bubble-writing.png" width="360" alt="Computer render of the bar with a yellow ripple while text is written">
 
-6. Your text is typed where the cursor is. To take it back, tap **Typed. Tap to undo** (it stays for 6 seconds).
+6. Your text is typed where the cursor is. To take it back, tap **Typed. Tap to undo** (it stays for about 10 seconds while the version buttons show, otherwise 6).
+   To change how it reads, tap a button above the bubble: **Exact** (your words as heard), **Clean** (what OpenFlow normally types), **Formal** (contractions and slang written out) or **Chill** (lower-case starts, no final full stop). A button that would change nothing is left out.
 
    <img src="assets/android-bubble-undo.png" width="360" alt="Computer render of the undo note after typing">
 
@@ -200,6 +201,7 @@ OpenFlow works fully without this. It adds polishing of your sentences and editi
 | Cloud AI | Send to | Nobody, Groq or Anthropic |
 | Typing | Spoken punctuation | Turns "comma" and friends into symbols |
 | Typing | Say “press enter” to send | Sends the message (Android 11+) |
+| Typing | Pick the version | Shows the Exact, Clean, Formal and Chill buttons after typing. On by default |
 | Typing | Silence microphone beeps | Mutes the phone recognizer's beeps while you dictate |
 | Grey hint text to ignore | one per line | Stops grey hints such as "Message" being typed before your text |
 | Bubble | Hide for an hour · Put back by the keyboard | Controls the bubble |

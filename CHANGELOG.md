@@ -9,6 +9,10 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Shorter front page; build steps and the code map moved to CONTRIBUTING.
 - The release build keeps the files its tests download and tries the tests again if a download fails.
 
+### Android: pick the version
+- After typing, buttons above the bubble swap the text in place: **Exact** (as heard), **Clean**, **Formal** or **Chill**. They work offline and can be switched off in Settings.
+- The bubble says "Starting…" until the microphone is open, then buzzes and says "Listening…", so you know when to speak.
+
 ### Android: reliability
 - Words are no longer lost when an app refuses the text, when speech recognition fails part-way, on a slow network, or when the microphone stops. You get the text, or an offer to copy it. (If the speech model fails before writing anything down, that recording is lost.)
 - Recording ends by itself at 10 minutes, when the screen goes off, or when a call or other audio takes over (the last one with a downloaded model).
