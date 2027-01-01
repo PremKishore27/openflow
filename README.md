@@ -15,6 +15,12 @@
 
 OpenFlow turns your voice into clean text, and your messy "um, meet at 3, no wait, 4" into *"Meet at 4."* It's an independent, free take on the voice-typing idea you might know from tools like Wispr Flow.
 
+<p align="center">
+  <a href="https://github.com/PremKishore27/openflow/blob/main/docs/assets/openflow-video.mp4"><img src="docs/assets/openflow-video.jpg" width="640" alt="OpenFlow video: a messy spoken sentence becomes clean text. Opens the video"></a><br>
+  <b><a href="https://github.com/PremKishore27/openflow/blob/main/docs/assets/openflow-video.mp4">▶ Watch the 19-second video</a></b><br>
+  <sub>Drawn by the Android app's own code on a computer, not a phone recording.</sub>
+</p>
+
 ## Get it
 
 Pick your device and follow the two pages in order.
