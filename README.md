@@ -53,8 +53,6 @@ Pick your device and follow the two pages in order.
 
 ### iPhone and iPad
 
-> The full keyboard below is in the code and comes with **version 0.17, which is not released yet**. The current download (0.16) still opens the app to record.
-
 <p>
   <img src="docs/assets/iphone-keyboard.png" width="32%" alt="The OpenFlow keyboard in a text box: letter keys with Tap to dictate above them">
   <img src="docs/assets/iphone-keyboard-versions.png" width="32%" alt="After dictating: Exact, Clean, Formal and Chill buttons above the keys">

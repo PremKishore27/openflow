@@ -3,8 +3,6 @@
 A walk through everything you can do, one procedure at a time. Not installed yet? Start with **[Install on iPhone](INSTALL-IPHONE.md)**. Using Android? See the [Android guide](GUIDE-ANDROID.md).
 
 > The pictures are from the **iPhone 17 Pro Simulator**. Typing and dictation with the keyboard have been tried on **one real iPad** (iPadOS 27), **not yet on a real iPhone**.
->
-> This guide describes **version 0.17, which is not released yet**. In 0.16, **Tap to dictate** opens the OpenFlow app to record, and you swipe back afterwards.
 
 **Contents**
 

@@ -2,7 +2,7 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow/releases) page.
 
-## 0.17.0 (not released yet)
+## 0.17.0
 
 ### iPhone and iPad: a full keyboard you can talk to
 - The OpenFlow keyboard now has normal keys: letters, capitals, numbers, symbols, hold to delete, and double space for a full stop. It follows light and dark mode.

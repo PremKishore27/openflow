@@ -25,7 +25,6 @@ iPhone can't install an app from a download link. You download an **unsigned** a
 - An iPhone or iPad with **iOS 17 or newer**.
 - A computer and a **cable**.
 - An **Apple ID**.
-- These pages describe **OpenFlow 0.17, which is not released yet**. In 0.16, **Tap to dictate** opens the app to record, and you swipe back afterwards (see **Settings → About** in the app).
 
 ---
 

@@ -7,7 +7,7 @@
 - **Android setup asks for the speech model.** It is more accurate than the phone's recognizer and keeps your voice on the phone. You can still skip it.
 - **New look:** the logo's voice bars are now the app's own yellow.
 
-**Tested:** automated tests, Apple's Simulator, one real Android phone (the bubble), and typing and dictation on one real iPad (iPadOS 27). Not yet tried on a real iPhone, or installed with Sideloadly or AltStore.
+**Tested:** automated tests, Apple's Simulator, one real Android phone (the bubble, setup and the speech model), and typing and dictation on one real iPad (iPadOS 27). Not yet tried on a real iPhone, or installed with Sideloadly or AltStore.
 
 Known limits: the iPhone and iPad keyboard has no autocorrect, word suggestions, swipe typing or emoji yet. Dictating inside a keyboard is not officially supported by iOS, so a future iOS could stop it; the keyboard then opens the app to record. Lists and email layout follow set phrases, and the speech model can still mishear words. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow/blob/main/CHANGELOG.md).
 
