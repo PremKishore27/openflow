@@ -1,9 +1,12 @@
 name: Build apps
 on:
+  # Changes to only text or pictures do not start a build. Version tags always build.
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    paths-ignore: ["**.md", "docs/**"]
   workflow_dispatch:
 
 # Every job can only read the repository. The publish job alone gets write access.
