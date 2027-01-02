@@ -4,6 +4,7 @@ import Foundation
 enum SharedStore {
     static let suite = UserDefaults(suiteName: "group.com.openflow.ios") ?? .standard
     private static let resultKey = "lastResult"
+    private static let resultHeardKey = "lastResultHeard"
     private static let resultAtKey = "lastResultAt"
 
     static var spoken: Bool {
@@ -98,17 +99,20 @@ enum SharedStore {
     static var keyboardFullAccess: Bool { suite.bool(forKey: "kbFullAccess") }
 
     /// The keyboard reads this once, shortly after you come back from OpenFlow.
-    static func saveResult(_ text: String) {
+    static func saveResult(_ text: String, heard: String) {
         suite.set(text, forKey: resultKey)
+        suite.set(heard, forKey: resultHeardKey)
         suite.set(Date().timeIntervalSince1970, forKey: resultAtKey)
     }
 
-    static func takeResult(maxAge: TimeInterval = 120) -> String? {
+    static func takeResult(maxAge: TimeInterval = 120) -> (text: String, heard: String)? {
         guard let text = suite.string(forKey: resultKey) else { return nil }
         let at = suite.double(forKey: resultAtKey)
+        let heard = suite.string(forKey: resultHeardKey) ?? ""
         suite.removeObject(forKey: resultKey)
+        suite.removeObject(forKey: resultHeardKey)
         suite.removeObject(forKey: resultAtKey)
         guard Date().timeIntervalSince1970 - at <= maxAge, !text.isEmpty else { return nil }
-        return text
+        return (text, heard)
     }
 }

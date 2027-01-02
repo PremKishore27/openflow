@@ -82,7 +82,7 @@ struct OnboardingView: View {
             KeyboardStepsMock().padding(.top, 12)
             status(keyboardAdded ? "Keyboard added" : "Waiting for the keyboard…", done: keyboardAdded)
         case .mic:
-            header("Allow the microphone", "OpenFlow needs it to hear what you say. Speech is recognised on your iPhone when iOS allows.")
+            header("Allow the microphone", "OpenFlow needs it to hear what you say. Speech is recognised on your device when iOS allows. Otherwise Apple processes the audio.")
             MicPermissionMock().padding(.top, 12)
             status(micOK ? "Microphone and speech allowed" : micRefused ? "Turned off. Allow both in Settings." : "Not allowed yet", done: micOK)
         case .tryIt:
@@ -97,7 +97,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 8) {
                 status(keyboardSeen ? "OpenFlow keyboard is showing" : "Switch to the OpenFlow keyboard", done: keyboardSeen)
                 if keyboardSeen { status(fullAccess ? "Full Access is on" : "Turn on Allow Full Access", done: fullAccess) }
-                Text("Tap **Tap to dictate**. OpenFlow opens and listens. Tap the yellow tick when you're done, then swipe back. Your text appears in the box.")
+                Text("Tap **Tap to dictate** above the keys and speak. Tap the yellow tick when you're done. Your text appears in the box.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.top, 10)
@@ -209,8 +209,8 @@ struct OnboardingView: View {
         micRefused = Setup.permissionsRefused
         keyboardSeen = SharedStore.keyboardSeen
         fullAccess = SharedStore.keyboardFullAccess
-        // Text from the keyboard arrives in the shared store; show it here if the try-it box is focused.
-        if step == .tryIt, let text = SharedStore.takeResult() {
+        // The keyboard types its own dictations. Only text recorded in the app itself is added here.
+        if step == .tryIt, session.finished != nil, let text = SharedStore.takeResult()?.text {
             tryText += (tryText.isEmpty ? "" : " ") + text
         }
     }

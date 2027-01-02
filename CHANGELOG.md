@@ -2,6 +2,20 @@
 
 Newest first. The latest build is always on the [Releases](https://github.com/PremKishore27/openflow/releases) page.
 
+## 0.17.0 (not released yet)
+
+### iPhone and iPad: a full keyboard you can talk to
+- The OpenFlow keyboard now has normal keys: letters, capitals, numbers, symbols, hold to delete, and double space for a full stop. It follows light and dark mode.
+- **Dictate without leaving your app.** Tap **Tap to dictate** above the keys, speak, tap the yellow tick. If iOS refuses the keyboard the microphone, it opens the OpenFlow app to record, as before.
+- **Pick the version**, as on Android: swap the dictated text for **Exact**, **Clean**, **Formal** or **Chill**, or undo it.
+- Fixed: the keyboard could not open the OpenFlow app on recent iOS versions.
+- Setup, privacy and permission texts updated, because the keyboard now listens itself.
+- Typing and dictation tried on one real iPad (iPadOS 27). Not yet on a real iPhone.
+- Not included yet: autocorrect, word suggestions, swipe typing and emoji.
+
+### Android
+- No changes except the version number.
+
 ## 0.16.0
 
 - The repository is now called **openflow**. Old links are forwarded by GitHub.

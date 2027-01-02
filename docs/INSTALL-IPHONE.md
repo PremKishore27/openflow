@@ -4,7 +4,7 @@ Step by step, from download to your first dictation. About 15 minutes the first 
 
 After installing, read the **[iPhone and iPad user guide](GUIDE-IPHONE.md)**. Using Android? Go to [Install on Android](INSTALL-ANDROID.md).
 
-> **Please read first.** Dictation, typing from the keyboard and Undo have been checked in Apple's iPhone **Simulator**. OpenFlow **has not yet been tried on a real iPhone or iPad**. If something differs on your device, please [open an issue](https://github.com/PremKishore27/openflow/issues/new/choose).
+> **Please read first.** Typing and dictation with the keyboard have been tried on **one real iPad** (iPadOS 27), installed with **Option B**. OpenFlow has **not yet been tried on a real iPhone**, or installed with Option A. If something differs on your device, please [open an issue](https://github.com/PremKishore27/openflow/issues/new/choose).
 
 ## Why this takes a computer
 
@@ -25,7 +25,7 @@ iPhone can't install an app from a download link. You download an **unsigned** a
 - An iPhone or iPad with **iOS 17 or newer**.
 - A computer and a **cable**.
 - An **Apple ID**.
-- These pages describe **OpenFlow 0.15 or newer** (see **Settings → About** in the app).
+- These pages describe **OpenFlow 0.17, which is not released yet**. In 0.16, **Tap to dictate** opens the app to record, and you swipe back afterwards (see **Settings → About** in the app).
 
 ---
 
@@ -106,7 +106,9 @@ Three short pages follow that show what OpenFlow does. Tap **Continue** on each.
 
 **Another way to the same switches:** **Settings → General → Keyboard → Keyboards → Add New Keyboard → OpenFlow**, then tap **OpenFlow** in that list and switch on **Allow Full Access**.
 
-**Why Full Access?** It lets the keyboard receive your dictated text from the app. The keyboard sends nothing over the internet. iOS shows a general warning for every keyboard that asks for it.
+**Is the Keyboards page empty, or OpenFlow missing?** Close Settings completely (swipe it away in the app switcher), open it again and look once more.
+
+**Why Full Access?** It lets the keyboard use the microphone and your OpenFlow settings. OpenFlow does not store or send what you type. If your device can't recognise speech itself, Apple processes the audio. iOS shows a general warning for every keyboard that asks for it.
 
 ### 3. Allow the microphone and speech
 1. Tap **Allow microphone**.
@@ -121,8 +123,8 @@ Said no by mistake? Tap **Open Settings** on this page and switch both on.
 ### 4. Try it
 1. Tap the box.
 2. Touch and hold the **globe** key and choose **OpenFlow**.
-3. Tap **Tap to dictate**. OpenFlow opens and listens.
-4. Say something, tap the **yellow tick**, then go back (see below).
+3. Tap **Tap to dictate** above the keys.
+4. Say something, then tap the **yellow tick**. Your text appears in the box.
 5. Tap **Finish**, or **Skip, I'll try later**.
 
 You can repeat the guide at any time: **Settings → Show the setup guide again** in the app.
@@ -146,11 +148,9 @@ With a free Apple ID, reinstalling also restarts the 7 days.
 |---|---|
 | The app won't open: "Untrusted Developer" | **Settings → General → VPN & Device Management →** your Apple ID **→ Trust** |
 | The app won't open and Developer Mode is off | **Settings → Privacy & Security → Developer Mode → On** |
-| The OpenFlow keyboard isn't listed | With Option A, check **Remove app extensions** was off. Otherwise use Option B |
+| The OpenFlow keyboard isn't listed | Close Settings completely and open it again. With Option A, check **Remove app extensions** was off. Otherwise use Option B |
 | The keyboard says "Turn on Allow Full Access" | **Settings → General → Keyboard → Keyboards → OpenFlow → Allow Full Access** |
 | The app stops opening after a week | Free Apple ID limit. Install it again the same way |
-
-<img src="assets/iphone-keyboard.png" width="260" alt="Simulator screenshot: the OpenFlow keyboard asking for Allow Full Access">
 
 Problems while using the app are covered in the [user guide](GUIDE-IPHONE.md#when-something-goes-wrong).
 

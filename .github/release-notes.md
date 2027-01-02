@@ -1,14 +1,13 @@
-### New in 0.16
+### New in 0.17
 
-- **Pick the version (Android):** after typing, buttons above the bubble swap the text in place: **Exact** (as heard), **Clean**, **Formal** or **Chill**. Works offline; you can switch it off in Settings.
-- **Knows when to speak (Android):** the bubble says "Starting…", then buzzes and says "Listening…" once the microphone is open.
-- **Fewer lost words (Android):** if an app refuses the text, the network is slow or the microphone stops, you get your text or an offer to copy it.
-- **Safer spoken corrections (Android, iPhone and iPad):** ordinary sentences containing "delete that", "I mean" or "period" are no longer cut. These commands now need a pause or punctuation around them.
-- **Parakeet download fixed (Android):** in 0.15 the Parakeet speech model downloaded and was then rejected. Update and download it again. Setup now offers a speech model as step 5.
+- **A full keyboard (iPhone and iPad):** normal keys for typing, with **Tap to dictate** in the row above them.
+- **Dictate without leaving your app (iPhone and iPad):** the keyboard listens and types in place. It no longer sends you to the OpenFlow app and back.
+- **Pick the version (iPhone and iPad):** swap the dictated text for **Exact**, **Clean**, **Formal** or **Chill**, or undo it.
+- **Android:** no changes except the version number.
 
-**Tested:** automated tests and a virtual Android phone; the new Android features are not yet tried on a real phone. The iPhone and iPad app has only been checked in Apple's Simulator, not on a real device.
+**Tested:** automated tests, Apple's Simulator, and typing and dictation on one real iPad (iPadOS 27). Not yet tried on a real iPhone, or installed with Sideloadly or AltStore.
 
-Known limits: lists and email layout follow set phrases, and the speech model can still mishear words. On iPhone, punctuation is often missing after a pause. iOS does not allow a floating bubble over other apps. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow/blob/main/CHANGELOG.md).
+Known limits: the iPhone and iPad keyboard has no autocorrect, word suggestions, swipe typing or emoji yet. Dictating inside a keyboard is not officially supported by iOS, so a future iOS could stop it; the keyboard then opens the app to record. Lists and email layout follow set phrases, and the speech model can still mishear words. Full list: [CHANGELOG](https://github.com/PremKishore27/openflow/blob/main/CHANGELOG.md).
 
 ### Installing (read this first)
 

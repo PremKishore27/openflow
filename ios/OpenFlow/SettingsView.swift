@@ -26,7 +26,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Setup")
                 } footer: {
-                    Text("Add the keyboard: Settings → General → Keyboard → Keyboards → Add New Keyboard → OpenFlow, then turn on Allow Full Access.")
+                    Text("Add the keyboard: Settings → General → Keyboard → Keyboards → Add New Keyboard → OpenFlow, then turn on Allow Full Access. If OpenFlow isn't listed, close Settings completely and open it again.")
                 }
 
                 Section {

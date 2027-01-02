@@ -59,5 +59,38 @@ check(heard([("Hi there", true), ("Hi there", true)]), "Hi there", "a repeated c
 check(heard([("Yes", true), ("Yes please", false)]), "Yes Yes please", "a new stretch may start like the last one")
 check(heard([("Hi", false), ("", true)]), "Hi", "empty closing result keeps the draft")
 
+// Versions: the same examples as VersionsTest.kt.
+func versions(_ raw: String, _ clean: String) -> [String: String] {
+    Dictionary(uniqueKeysWithValues: Versions.of(raw: raw, clean: clean).map { ($0.version.rawValue, $0.text) })
+}
+let late = versions("um I'm gonna be late", "I'm gonna be late.")
+check(late["Exact"], "um I'm gonna be late", "exact")
+check(late["Clean"], "I'm gonna be late.", "clean")
+check(late["Formal"], "I am going to be late.", "formal version")
+check(versions("um see you there", "See you there.")["Chill"], "see you there", "chill")
+check(Versions.of(raw: "5!", clean: "5!").map(\.version), [.clean], "same text is left out")
+check(Versions.of(raw: "We can't stay.", clean: "We can't stay.").map(\.version), [.clean, .formal, .chill], "clean is kept")
+check(Versions.formal("Why don't you come?"), "Why don't you come?", "question")
+check(Versions.formal("Isn't the meeting today?"), "Isn't the meeting today?", "question 2")
+check(Versions.formal("I don't know. Isn't it late?"), "I do not know. Isn't it late?", "mixed")
+check(Versions.formal("We can’t go and we won't. It's Sam's."), "We cannot go and we will not. It's Sam's.", "one meaning")
+check(Versions.of(raw: "Hello!", clean: "hello!") { " " + $0.lowercased() }, [.init(version: .clean, text: " hello!")], "fit")
+check(Versions.of(raw: "  ", clean: "Hi.").contains { $0.version == .exact }, false, "nothing heard")
+check(Versions.isThere("See you.", before: "Hi. See you."), true, "still there")
+check(Versions.isThere("See you.", before: "Hi. See yo"), false, "edited")
+check(Versions.isThere("See you.", before: ""), false, "empty field")
+check(Versions.isThere("See you.", before: "."), false, "one matching character is not enough")
+check(Versions.isThere("Groceries\n- Milk", before: "- Milk"), true, "only the last line is shown")
+
+check(Typing.startsSentence(nil), true, "empty field")
+check(Typing.startsSentence("Hi. "), true, "after a full stop")
+check(Typing.startsSentence("Hi."), false, "no space yet, as in example.com")
+check(Typing.startsSentence("Hi\n"), true, "new line")
+check(Typing.startsSentence("Hi there "), false, "mid sentence")
+check(Typing.makesFullStop("word "), true, "double space")
+check(Typing.makesFullStop("word. "), false, "already ended")
+check(Typing.makesFullStop("word  "), false, "spaces only")
+check(Typing.makesFullStop(nil), false, "nothing typed")
+
 print("\(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

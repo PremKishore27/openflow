@@ -1,169 +1,240 @@
+import Combine
+import SwiftUI
 import UIKit
 
-/// The OpenFlow keyboard. iOS doesn't let keyboards use the microphone, so the mic key opens the
-/// OpenFlow app, which records. When you come back, the text is inserted here, and you can undo it.
+/// The OpenFlow keyboard: ordinary keys with dictation in the row above them. It listens and types right here.
+/// If iOS refuses it the microphone, it opens the OpenFlow app, which records; the text is inserted when you come back.
 final class KeyboardViewController: UIInputViewController {
-    private let status = UILabel()
-    private var micButton: UIButton!
-    private var undoButton: UIButton!
-    /// What was just typed, for undo.
+    private let session = DictationSession()
+    private let mic = WebAudioCapture()
+    private let row = TopRowModel()
+    private let keys = KeysView()
+    private var watching = Set<AnyCancellable>()
+    private var height: NSLayoutConstraint!
+    /// What was just dictated, for undo and for swapping versions.
     private var typed: String?
+    /// iOS has shown the dictated text in the field. Just after the keyboard opens it still reports an empty one.
+    private var landed = false
+    private var lastSpace = Date.distantPast
 
-    private static let yellow = UIColor(red: 0.949, green: 0.761, blue: 0.188, alpha: 1)
-    private static let vinyl = UIColor(red: 0.043, green: 0.043, blue: 0.059, alpha: 1)
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
         build()
+        mic.attach(to: view)
+        mic.onStarted = { [weak self] in self?.session.micStarted() }
+        mic.onAudio = { [weak self] data, _ in if let buffer = WebAudioCapture.buffer(data) { self?.session.heard(buffer) } }
+        mic.onEnded = { [weak self] reason in if reason != "stopped" { self?.session.micEnded() } }
+        session.startMic = { [weak self] in self?.mic.start() }
+        session.stopMic = { [weak self] in self?.mic.stop() }
+        session.$phase.sink { [weak self] in
+            if $0 == .idle { self?.row.notice = TopRowModel.ready } else { self?.forgetDictation() }
+        }.store(in: &watching)
+        session.$finished.compactMap { $0 }.receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.insertPendingDictation() }.store(in: &watching)
+        session.$message.compactMap { $0 }.sink { [weak self] in self?.say($0) }.store(in: &watching)
+        session.$micFailed.filter { $0 }.receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.recordInApp() }.store(in: &watching)
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         SharedStore.markKeyboardSeen(fullAccess: hasFullAccess)
+        if !hasFullAccess { say("Turn on Allow Full Access for OpenFlow in Settings") }
         insertPendingDictation()
+        matchField()
+        updateShift()
     }
 
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        keys.stopRepeating()
+        // Never keep listening once the keyboard is gone.
+        if session.phase == .listening { session.stop() } else if session.phase == .idle { session.cancel() }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        keys.showsGlobe = needsInputModeSwitchKey
+        let pad = traitCollection.userInterfaceIdiom == .pad && traitCollection.horizontalSizeClass == .regular
+        let keyHeight: CGFloat = pad ? 58 : traitCollection.verticalSizeClass == .compact ? 38 : 52
+        height.constant = 56 + 4 * keyHeight + 8
+    }
+
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        if textDocumentProxy.hasText { landed = typed != nil }
+        else if landed { forgetDictation() }   // sent, or cleared by the app
+        matchField()
+        updateShift()
+    }
+
+    /// Keys near the edge must react at once, not wait to see whether a swipe begins.
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+
     private func build() {
-        view.backgroundColor = .clear
+        // Not .clear: iOS drops touches on fully see-through parts of a keyboard (the gaps between keys, thin symbols).
+        view.backgroundColor = UIColor(white: 0.5, alpha: 0.01)
+        keys.globeTarget = self
+        keys.onKey = { [weak self] in self?.press($0) }
+        keys.onDeleteHold = { [weak self] in self?.press(.delete) }
 
-        status.text = hasFullAccess ? "Tap to dictate, speak, then swipe back" : "Turn on Allow Full Access for OpenFlow in Settings"
-        status.font = .preferredFont(forTextStyle: .footnote)
-        status.textColor = .secondaryLabel
-        status.textAlignment = .center
-        status.numberOfLines = 2
-
-        // One big translucent capsule, the same shape as the Android bubble.
-        var mic = UIButton.Configuration.filled()
-        mic.title = "Tap to dictate"
-        mic.image = UIImage(systemName: "waveform")
-        mic.imagePadding = 10
-        mic.baseBackgroundColor = Self.vinyl.withAlphaComponent(0.76)
-        mic.baseForegroundColor = .white
-        mic.cornerStyle = .capsule
-        mic.background.strokeColor = UIColor.white.withAlphaComponent(0.22)
-        mic.background.strokeWidth = 1
-        micButton = UIButton(configuration: mic)
-        micButton.addTarget(self, action: #selector(dictateTapped), for: .touchUpInside)
-        micButton.heightAnchor.constraint(equalToConstant: 64).isActive = true
-
-        var undo = UIButton.Configuration.filled()
-        undo.title = "Undo"
-        undo.image = UIImage(systemName: "arrow.uturn.backward")
-        undo.imagePadding = 6
-        undo.baseBackgroundColor = Self.yellow
-        undo.baseForegroundColor = Self.vinyl
-        undo.cornerStyle = .capsule
-        undoButton = UIButton(configuration: undo)
-        undoButton.addTarget(self, action: #selector(undoTapped), for: .touchUpInside)
-        undoButton.isHidden = true
-
-        let top = UIStackView(arrangedSubviews: [micButton, undoButton])
-        top.axis = .horizontal
-        top.spacing = 8
-        undoButton.widthAnchor.constraint(equalToConstant: 108).isActive = true
-
-        let globe = makeKey(title: "🌐", background: .tertiarySystemFill, foreground: .label, action: nil)
-        globe.addTarget(self, action: #selector(nextKeyboardTapped), for: .touchUpInside)
-        globe.isHidden = !needsInputModeSwitchKey
-        let space = makeKey(title: "space", background: .systemBackground, foreground: .label, action: #selector(spaceTapped))
-        let delete = makeKey(title: "⌫", background: .tertiarySystemFill, foreground: .label, action: #selector(deleteTapped))
-        let enter = makeKey(title: "return", background: .tertiarySystemFill, foreground: .label, action: #selector(returnTapped))
-
-        let keys = UIStackView(arrangedSubviews: [globe, space, delete, enter])
-        keys.axis = .horizontal
-        keys.spacing = 6
-        keys.distribution = .fill
-        globe.widthAnchor.constraint(equalToConstant: 48).isActive = true
-        delete.widthAnchor.constraint(equalToConstant: 56).isActive = true
-        enter.widthAnchor.constraint(equalToConstant: 76).isActive = true
-
-        let stack = UIStackView(arrangedSubviews: [status, top, keys])
-        stack.axis = .vertical
-        stack.spacing = 10
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        let host = UIHostingController(rootView: TopRow(
+            session: session, model: row,
+            dictate: { [weak self] in self?.dictate() },
+            openApp: { [weak self] in self?.openSettings() },
+            pick: { [weak self] in self?.swap(to: $0) },
+            undo: { [weak self] in self?.undo() }))
+        host.view.backgroundColor = .clear
+        addChild(host)
+        for v in [host.view!, keys] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(v)
+        }
+        host.didMove(toParent: self)
+        height = view.heightAnchor.constraint(equalToConstant: 272)
+        height.priority = UILayoutPriority(999)   // iOS sets its own height for a moment while rotating
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
-            view.heightAnchor.constraint(equalToConstant: 216),
+            height,
+            host.view.topAnchor.constraint(equalTo: view.topAnchor, constant: 4),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
+            host.view.heightAnchor.constraint(equalToConstant: 52),
+            keys.topAnchor.constraint(equalTo: host.view.bottomAnchor),
+            keys.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 3),
+            keys.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -3),
+            keys.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4),
         ])
     }
 
-    private func makeKey(title: String, background: UIColor, foreground: UIColor, action: Selector?) -> UIButton {
-        let b = UIButton(type: .system)
-        b.setTitle(title, for: .normal)
-        b.setTitleColor(foreground, for: .normal)
-        b.titleLabel?.font = .preferredFont(forTextStyle: .body)
-        b.backgroundColor = background
-        b.layer.cornerRadius = 8
-        b.heightAnchor.constraint(equalToConstant: 46).isActive = true
-        if let action { b.addTarget(self, action: action, for: .touchUpInside) }
-        return b
+    // MARK: - Typing
+
+    private func press(_ key: KeysView.Key) {
+        if key == .hide { return dismissKeyboard() }
+        forgetDictation()
+        if session.phase == .idle && hasFullAccess { row.notice = TopRowModel.ready }
+        switch key {
+        case .character(let c): textDocumentProxy.insertText(c)
+        case .space:
+            let now = Date()
+            if now.timeIntervalSince(lastSpace) < 0.7, Typing.makesFullStop(textDocumentProxy.documentContextBeforeInput) {
+                textDocumentProxy.deleteBackward()
+                textDocumentProxy.insertText(". ")
+                lastSpace = .distantPast
+            } else {
+                textDocumentProxy.insertText(" ")
+                lastSpace = now
+            }
+            keys.page = .letters
+        case .enter: textDocumentProxy.insertText("\n")
+        case .delete: textDocumentProxy.deleteBackward()
+        default: break
+        }
+        if keys.shift == .once { keys.shift = .off }
+        updateShift()
     }
 
-    // MARK: - Actions
-
-    @objc private func dictateTapped() {
-        guard hasFullAccess else {
-            status.text = "Turn on Allow Full Access for OpenFlow in Settings"
-            return
-        }
-        guard let url = URL(string: "openflow://record") else { return }
-        if !openApp(url) {
-            status.text = "Open the OpenFlow app from your Home Screen, tap the disc, then come back."
-        } else {
-            status.text = "Speak in OpenFlow, then switch back to this app."
+    /// Capital at the start of a sentence, unless the field asks for none.
+    private func updateShift() {
+        guard keys.shift != .locked else { return }
+        switch textDocumentProxy.autocapitalizationType ?? .sentences {
+        case .none: break
+        case .allCharacters: keys.shift = .once
+        case .words:
+            let last = textDocumentProxy.documentContextBeforeInput?.last
+            keys.shift = last == nil || last!.isWhitespace ? .once : .off
+        default: keys.shift = Typing.startsSentence(textDocumentProxy.documentContextBeforeInput) ? .once : .off
         }
     }
 
-    /// Keyboards can't call UIApplication.open directly. Walk up the responder chain to the host app instead.
-    private func openApp(_ url: URL) -> Bool {
-        let selector = sel_registerName("openURL:")
+    private func matchField() {
+        overrideUserInterfaceStyle = textDocumentProxy.keyboardAppearance == .dark ? .dark : .unspecified
+        switch textDocumentProxy.returnKeyType ?? .default {
+        case .go: keys.returnTitle = "go"
+        case .search, .google, .yahoo: keys.returnTitle = "search"
+        case .send: keys.returnTitle = "send"
+        case .next: keys.returnTitle = "next"
+        case .done: keys.returnTitle = "done"
+        case .join: keys.returnTitle = "join"
+        default: keys.returnTitle = "return"
+        }
+    }
+
+    // MARK: - Dictation
+
+    private func say(_ notice: String) { row.notice = notice }
+
+    private func dictate() {
+        forgetDictation()
+        guard hasFullAccess else { return say("Turn on Allow Full Access for OpenFlow in Settings") }
+        session.start()
+    }
+
+    private func recordInApp() {
+        openApp("openflow://record") { [weak self] opened in
+            self?.say(opened ? "Speak in OpenFlow, then switch back to this app."
+                             : "Open the OpenFlow app from your Home Screen, tap the disc, then come back.")
+        }
+    }
+
+    private func openSettings() {
+        openApp("openflow://home") { [weak self] in if !$0 { self?.say("Open the OpenFlow app from your Home Screen.") } }
+    }
+
+    /// Keyboards have no UIApplication.shared. Walk up the responder chain to the application instead.
+    /// The older openURL: does nothing since iOS 18, and doesn't say so.
+    private func openApp(_ address: String, done: @escaping (Bool) -> Void) {
         var responder: UIResponder? = self
         while let r = responder {
-            if r.responds(to: selector) {
-                _ = r.perform(selector, with: url)
-                return true
-            }
+            if let app = r as? UIApplication, let url = URL(string: address) { return app.open(url, options: [:], completionHandler: done) }
             responder = r.next
         }
-        return false
+        done(false)
     }
 
     private func insertPendingDictation() {
-        guard let text = SharedStore.takeResult() else { return }
+        guard let result = SharedStore.takeResult() else { return }
         let before = textDocumentProxy.documentContextBeforeInput
         let protected = Cleanup.protectedWords(SharedStore.dictionary, vocabulary: SharedStore.vocabulary)
-        let fitted = ContextFit.fit(text, before: before, protected: protected)
-        textDocumentProxy.insertText(fitted)
-        typed = fitted
-        undoButton.isHidden = false
-        status.text = "Typed your dictation"
+        let options = Versions.of(raw: result.heard, clean: result.text) { ContextFit.fit($0, before: before, protected: protected) }
+        guard let clean = options.first(where: { $0.version == .clean }) else { return }
+        textDocumentProxy.insertText(clean.text)
+        typed = clean.text
+        landed = false
+        row.chosen = .clean
+        row.options = options
+        updateShift()
     }
 
-    /// Removes the last dictation, only if it is still right before the cursor.
-    @objc private func undoTapped() {
-        guard let text = typed else { return }
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        // iOS may show only the end of a long text, so compare what both have.
-        if !before.isEmpty && (before.hasSuffix(text) || text.hasSuffix(before)) {
-            for _ in 0..<text.count { textDocumentProxy.deleteBackward() }
-            status.text = "Removed the last dictation"
-        } else {
-            status.text = "Can't undo: the text has changed"
+    /// Replaces the last dictation with [new], only if it is still right before the cursor.
+    private func replaceTyped(with new: String) -> Bool {
+        guard let old = typed, Versions.isThere(old, before: textDocumentProxy.documentContextBeforeInput ?? "") else {
+            forgetDictation()
+            say("The text has changed since you dictated it.")
+            return false
         }
-        forgetUndo()
+        let same = old.commonPrefix(with: new).count
+        for _ in 0..<(old.count - same) { textDocumentProxy.deleteBackward() }
+        if same < new.count { textDocumentProxy.insertText(String(new.dropFirst(same))) }
+        typed = new
+        return true
     }
 
-    private func forgetUndo() {
+    private func swap(to option: Versions.Option) {
+        if option.version != row.chosen, replaceTyped(with: option.text) { row.chosen = option.version }
+        updateShift()
+    }
+
+    private func undo() {
+        if replaceTyped(with: "") { forgetDictation(); say("Removed. Tap to dictate again") }
+        updateShift()
+    }
+
+    private func forgetDictation() {
+        guard typed != nil || !row.options.isEmpty else { return }
         typed = nil
-        undoButton.isHidden = true
+        landed = false
+        row.options = []
     }
-
-    @objc private func nextKeyboardTapped() { advanceToNextInputMode() }
-    @objc private func spaceTapped() { forgetUndo(); textDocumentProxy.insertText(" ") }
-    @objc private func deleteTapped() { forgetUndo(); textDocumentProxy.deleteBackward() }
-    @objc private func returnTapped() { forgetUndo(); textDocumentProxy.insertText("\n") }
 }

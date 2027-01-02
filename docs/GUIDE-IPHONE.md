@@ -2,7 +2,9 @@
 
 A walk through everything you can do, one procedure at a time. Not installed yet? Start with **[Install on iPhone](INSTALL-IPHONE.md)**. Using Android? See the [Android guide](GUIDE-ANDROID.md).
 
-> The pictures are from the **iPhone 17 Pro Simulator**. Dictation, typing from the keyboard and Undo were checked there. OpenFlow **has not yet been tried on a real iPhone or iPad**.
+> The pictures are from the **iPhone 17 Pro Simulator**. Typing and dictation with the keyboard have been tried on **one real iPad** (iPadOS 27), **not yet on a real iPhone**.
+>
+> This guide describes **version 0.17, which is not released yet**. In 0.16, **Tap to dictate** opens the OpenFlow app to record, and you swipe back afterwards.
 
 **Contents**
 
@@ -23,45 +25,49 @@ A walk through everything you can do, one procedure at a time. Not installed yet
 
 ## 1. How it works
 
-iOS does not let a keyboard use the microphone, and does not allow a floating bubble over other apps. So there are two parts:
+OpenFlow is a **keyboard**. It has ordinary keys for typing, and a row above them for talking. You dictate inside the app you are in, and your words are typed at the cursor.
 
-- the **OpenFlow keyboard**, which types your text, and
-- the **OpenFlow app**, which listens.
-
-You tap the keyboard, speak in the app, and go back.
+iOS does not allow a floating bubble over other apps, as on Android. The **OpenFlow app** holds your settings, words and history.
 
 ## 2. Dictate into any app
 
 1. Open an app with a text box, such as Notes or Messages, and tap the box.
 2. Touch and hold the **globe** key and choose **OpenFlow**.
-3. Tap **Tap to dictate**. The OpenFlow app opens and starts listening.
-4. **Speak.** Your words appear on screen.
-
-   <img src="assets/iphone-listening.png" width="260" alt="Simulator screenshot: listening, with live text, voice bars, timer, cancel and yellow tick">
-
-5. Tap the **yellow tick**. (Tap **✕** to throw the dictation away.)
-
-   <img src="assets/iphone-done.png" width="260" alt="Simulator screenshot: Done, switch back to your app, with a Copy button">
-
-6. **Go back to your app:** tap **◀** with the app's name at the top left, or swipe right along the bottom edge of the screen.
-7. The keyboard types your text where the cursor is.
-
-**Go back within two minutes.** After that the keyboard no longer inserts the text, but you can still copy it from **Home → Recent**.
+3. Tap **Tap to dictate** above the keys. Wait for the moving bars.
+4. **Speak.**
+5. Tap the **yellow tick**. Your text appears. (Tap **✕** to throw the dictation away.)
+6. Want it different? Tap **Exact**, **Formal** or **Chill** (see below).
 
 **Without the keyboard:** open OpenFlow, tap the round disc on Home, speak, tap the tick, then tap **Copy** and paste anywhere.
 
+<img src="assets/iphone-listening.png" width="260" alt="Simulator screenshot: recording in the OpenFlow app, with live text, voice bars, timer, cancel and yellow tick"> <img src="assets/iphone-done.png" width="260" alt="Simulator screenshot: Done, with a Copy button">
+
 ## 3. The keyboard
 
-<img src="assets/iphone-keyboard.png" width="260" alt="Simulator screenshot: the OpenFlow keyboard, shown here before Allow Full Access is switched on">
+<img src="assets/iphone-keyboard.png" width="260" alt="Simulator screenshot: the OpenFlow keyboard with Tap to dictate above the keys"> <img src="assets/iphone-keyboard-versions.png" width="260" alt="Simulator screenshot: version buttons above the keys after a dictation">
+
+**The row above the keys**
+
+| Button | What it does |
+|---|---|
+| **Tap to dictate** | Starts listening, without leaving your app |
+| **Gear** | Opens the OpenFlow app |
+| **Exact** · **Clean** · **Formal** · **Chill** | Appear after a dictation and swap the text. *Exact* is what was heard, *Clean* is tidied, *Formal* writes out "I'm" as "I am", *Chill* drops the capital and the full stop. A version that would read the same as another is left out |
+| **Undo** (↶) | Removes what you just dictated |
+| **Microphone** | Dictates again |
+
+The version buttons go away when you type something.
+
+**The keys**
 
 | Key | What it does |
 |---|---|
-| **Tap to dictate** | Opens OpenFlow and starts listening |
-| **Undo** | Appears after your text is typed. Removes it, if it is still just before the cursor |
-| **space** · **⌫** · **return** | Ordinary typing keys |
-| **globe** | Switches back to your normal keyboard |
-
-The picture shows the message you see until **Allow Full Access** is on.
+| **Shift** | One capital. Tap twice for capitals only |
+| **Delete** | Hold it to keep deleting |
+| **space** | Tap twice for a full stop |
+| **123** | Numbers, then **#+=** for more symbols |
+| **globe** | Changes keyboard. Hold it to choose one |
+| **Hide key** (iPad) | Puts the keyboard away |
 
 ## 4. Get good punctuation
 
@@ -113,7 +119,7 @@ A message with both a greeting and a formal sign-off ("regards", "sincerely") is
 
 <img src="assets/iphone-style.png" width="260" alt="Simulator screenshot: the Style tab with four writing styles, email layout and an example">
 
-One style applies everywhere, because iOS doesn't tell a keyboard which app it is in.
+One style applies everywhere, because iOS doesn't tell a keyboard which app it is in. To change one dictation, use the [version buttons](#3-the-keyboard).
 
 ## 8. Teach it your words
 
@@ -150,7 +156,7 @@ One style applies everywhere, because iOS doesn't tell a keyboard which app it i
 
 - Speech is recognised **on your device when iOS supports that for your language**. Otherwise **Apple processes the audio**.
 - History, words and settings stay on your device.
-- The keyboard sends nothing over the internet.
+- The keyboard looks at the text around your cursor to match capitals and spacing. It does not store or send what you type.
 - OpenFlow contacts GitHub only when you tap **Check for updates**.
 - No account, no ads, no analytics, no cloud AI on iPhone.
 
@@ -159,8 +165,11 @@ One style applies everywhere, because iOS doesn't tell a keyboard which app it i
 | What you see | What to do |
 |---|---|
 | The keyboard says "Turn on Allow Full Access" | **Settings → General → Keyboard → Keyboards → OpenFlow → Allow Full Access** |
-| **Tap to dictate** doesn't open the app | Open OpenFlow from the Home Screen, tap the disc, speak, tap the tick, then go back to your app |
-| Nothing is typed when you come back | Check you tapped the **yellow tick**, came back within two minutes, and Full Access is on. Or copy it from **Home → Recent** |
+| The normal keyboard appears instead | Touch and hold the **globe** key and choose **OpenFlow**. iOS often goes back to Apple's keyboard after an update |
+| The keyboard says "Microphone is off" | Open OpenFlow → **Settings → Open iOS Settings**, and switch on **Microphone** and **Speech Recognition** |
+| **Tap to dictate** opens the OpenFlow app | iOS didn't give the keyboard the microphone. Speak in the app, tap the **yellow tick**, and go back to your app within two minutes: the keyboard types your text |
+| Nothing is typed | Check you tapped the **yellow tick** and Full Access is on. Or copy it from **Home → Recent** |
+| The keyboard takes a few seconds to appear | Normal the first time after installing or restarting |
 | "Didn't catch that" | Check **Settings → Microphone and speech** says **On**, then speak again, closer to the phone |
 | No full stops | See [section 4](#4-get-good-punctuation) |
 | Some apps show the normal keyboard only | Apple blocks other keyboards in password and some secure boxes |
@@ -168,4 +177,4 @@ One style applies everywhere, because iOS doesn't tell a keyboard which app it i
 
 Still stuck? [Open an issue](https://github.com/PremKishore27/openflow/issues/new/choose) and say your device, iOS version and OpenFlow version. Don't include private text.
 
-**Not on iPhone yet:** the floating bubble (iOS doesn't allow it), on-device Whisper or Parakeet models, cloud AI, "press enter", and a different style per app.
+**Not on iPhone yet:** the floating bubble (iOS doesn't allow it), on-device Whisper or Parakeet models, cloud AI, "press enter", a different style per app, and autocorrect, word suggestions, swipe typing or emoji on the keyboard.

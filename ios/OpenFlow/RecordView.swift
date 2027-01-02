@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The recorder the keyboard's mic key opens: your words, and the dictation capsule.
+/// The recorder the keyboard opens if it can't use the microphone itself: your words, and the dictation capsule.
 struct RecordView: View {
     @ObservedObject var session: DictationSession
     var onClose: (() -> Void)? = nil

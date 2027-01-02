@@ -36,10 +36,10 @@ Pick your device and follow the two pages in order.
 
 | | 🤖 Android | 🍎 iPhone and iPad |
 |---|---|---|
-| Where you talk | A see-through bubble over any app: tap it or hold it | The OpenFlow keyboard opens the app to record, then you swipe back |
+| Where you talk | A see-through bubble over any app: tap it or hold it | The OpenFlow keyboard: normal keys, with **Tap to dictate** in the row above them. You stay in your app |
 | Speech recognition | Free on-device models (English Whisper or Parakeet), or the phone's recognizer | Apple's recognizer |
 | Install | Open the downloaded file. Android asks you to allow *restricted settings* once | Sideload from a computer with your own Apple ID. With a free one, reinstall every 7 days |
-| Tested | Automated tests; tried on few phones | Apple's Simulator only. **Not yet on a real iPhone or iPad** |
+| Tested | Automated tests; tried on few phones | Typing and dictation tried on one real iPad (iPadOS 27). **Not yet on a real iPhone** |
 
 ### Android
 
@@ -53,10 +53,12 @@ Pick your device and follow the two pages in order.
 
 ### iPhone and iPad
 
+> The full keyboard below is in the code and comes with **version 0.17, which is not released yet**. The current download (0.16) still opens the app to record.
+
 <p>
+  <img src="docs/assets/iphone-keyboard.png" width="32%" alt="The OpenFlow keyboard in a text box: letter keys with Tap to dictate above them">
+  <img src="docs/assets/iphone-keyboard-versions.png" width="32%" alt="After dictating: Exact, Clean, Formal and Chill buttons above the keys">
   <img src="docs/assets/iphone-home.png" width="32%" alt="Home: numbers and recent dictations">
-  <img src="docs/assets/iphone-listening.png" width="32%" alt="Listening, with live text, voice bars, timer, cancel and yellow tick">
-  <img src="docs/assets/iphone-style.png" width="32%" alt="Style tab: writing style, email layout and example">
 </p>
 
 <sub>Screenshots from the iPhone 17 Pro Simulator.</sub>
@@ -69,7 +71,7 @@ Pick your device and follow the two pages in order.
 | 📋 | **Smart layout** | Numbered and bulleted lists from set spoken patterns, and email greetings and sign-offs on their own lines |
 | 📖 | **Your words** | A dictionary for names, and snippets that turn "my email" into your address |
 | 🎭 | **Writing styles** | Formal, casual or very casual. Android can choose per app |
-| 🔀 | **Pick the version (Android)** | After typing, one tap swaps the text: Exact, Clean, Formal or Chill. Offline and free |
+| 🔀 | **Pick the version** | After dictating, one tap swaps the text: Exact, Clean, Formal or Chill. Offline and free |
 | 🏠 | **History and numbers** | Kept on your phone, and you can switch it off |
 | ✨ | **Optional cloud AI (Android)** | Off by default. Your own [Groq](https://console.groq.com) or Anthropic key adds polishing and editing by voice |
 
@@ -77,6 +79,7 @@ Pick your device and follow the two pages in order.
 
 - 🎙️ **With a model downloaded and in use, and cloud AI off, your voice never leaves your Android phone.** Without a model (or if it fails to load), Android's built-in recognizer may send audio to Google. You can switch that off in the app. The top of the Settings tab says what leaves your phone right now.
 - 🍎 **iPhone and iPad use Apple's speech recognizer.** Speech stays on the device when iOS supports that for your language; otherwise the audio goes to Apple.
+- ⌨️ **The OpenFlow keyboard on iPhone and iPad** looks at the text around your cursor to match capitals and spacing. It does not store or send what you type. It needs *Allow Full Access* to use the microphone and your settings.
 - ☁️ **Cloud AI is off unless you add your own key.** Then: polish sends each dictation's text; editing selected text by voice sends that text and what you said; Groq cloud transcription (its own switch) sends your recording.
 - 👀 **The Android accessibility permission reads only the focused text box**, to type for you and match capitals. It skips password fields. What it reads is not stored, and is sent only if you use cloud AI (the text you edit by voice, or the optional "text before the cursor" with polish).
 - 🗂️ **History** of your own dictations (the typed text and what the speech model heard) is kept on the phone or iPhone (newest 200). You can switch it off and clear it.
@@ -88,7 +91,7 @@ Pick your device and follow the two pages in order.
 
 - **English only** for now. Android's on-device models need a 64-bit phone and a one-time 160–661 MB download.
 - Lists and email layout form only from set phrases, and the speech model can mishear words.
-- **iPhone:** no floating bubble, no cloud AI and no "press enter". After a pause, Apple's recognizer often leaves out punctuation.
+- **iPhone:** no floating bubble, no cloud AI and no "press enter". The keyboard has no autocorrect, word suggestions, swipe typing or emoji yet. Dictating inside a keyboard uses a workaround, because iOS doesn't officially support it, so a future iOS could stop it; the keyboard then opens the app to record. After a pause, Apple's recognizer often leaves out punctuation.
 - Some apps with custom text boxes (games, canvas editors) ignore text typed by accessibility tools.
 
 ## Help and FAQ
@@ -101,9 +104,11 @@ Something not working? See **When something goes wrong** in the [Android guide](
 
 ## Next
 
-- [ ] Test on a real iPhone and iPad
+- [x] Test on a real iPad
+- [ ] Test on a real iPhone
+- [ ] Autocorrect and suggestions in the iPhone keyboard
 - [ ] Real Android phone screenshots (yours are welcome)
-- [ ] Whisper on iPhone
+- [ ] Whisper and Parakeet on iPhone and iPad
 - [ ] More languages
 - [ ] F-Droid / IzzyOnDroid listing
 
@@ -121,7 +126,7 @@ OpenFlow is free and always will be. If it saves you time, you can [buy me a cof
 
 ## License and credits
 
-[MIT](LICENSE). Uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), OpenAI's Whisper models (MIT) and NVIDIA's [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) (CC-BY-4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) and, for security problems, [SECURITY.md](SECURITY.md).
+[MIT](LICENSE). Uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), OpenAI's Whisper models (MIT) and NVIDIA's [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) (CC-BY-4.0). The iPhone keyboard's microphone code is adapted from [ios-keyboard-dictation](https://github.com/stephancill/ios-keyboard-dictation) (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) and, for security problems, [SECURITY.md](SECURITY.md).
 
 ---
 

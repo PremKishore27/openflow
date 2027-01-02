@@ -46,15 +46,25 @@ Main Android files, under `android/app/src/main/java/com/openflow/android/`:
 |---|---|
 | `OpenFlowService.kt` · `BubbleView.kt` · `BubbleGesture.kt` | The accessibility service and the floating bubble (drawn by `BubblePill.kt`, movement rules in `BubbleMotion.kt`); writes text into the focused field |
 | `Dictation.kt` · `LocalDictation.kt` · `LocalSpeech.kt` · `Segmenter.kt` · `TranscriptQueue.kt` · `Models.kt` | Speech: the phone's recognizer, plus on-device models with verified downloads |
-| `Cleanup.kt` · `Formatting.kt` · `Layout.kt` · `Styles.kt` · `ContextFit.kt` | Text cleanup, lists, email layout, styles and capitals/spacing (matched in Swift under `ios/Shared`) |
+| `Cleanup.kt` · `Formatting.kt` · `Layout.kt` · `Styles.kt` · `ContextFit.kt` · `Versions.kt` | Text cleanup, lists, email layout, styles, capitals/spacing and the swap versions (matched in Swift under `ios/Shared`) |
 | `Llm.kt` · `CloudAi.kt` · `Privacy.kt` | Optional Groq or Anthropic features, and the sentence saying what leaves the phone |
 | `History.kt` · `Stats.kt` · `Updates.kt` | On-phone history and numbers; update check against GitHub releases |
 | `SettingsActivity.kt` · `*Screen.kt` · `Kit.kt` · `Prefs.kt` | The app's tabs and setup screen, shared view parts, stored settings |
 
+Main iPhone and iPad files, under `ios/`:
+
+| Files | Role |
+|---|---|
+| `OpenFlowKeyboard/KeyboardViewController.swift` · `KeysView.swift` · `TopRow.swift` | The keyboard: typing, the keys, and the dictation row above them |
+| `OpenFlowKeyboard/WebAudioCapture.swift` | The keyboard's microphone. iOS refuses a keyboard the normal one, so a hidden built-in web page records |
+| `OpenFlow/DictationSession.swift` · `DictationBar.swift` | Recording and recognition, and the capsule with the voice bars. Used by the app and the keyboard |
+| `OpenFlow/*View.swift` · `OpenFlow/Onboarding/` | The app's tabs, its own recorder, and the setup guide |
+| `Shared/` | Text rules (the same as Android's), versions, and the settings the app and keyboard share |
+
 ## Code guidelines
 
 - **Keep logic out of views.** Cleanup, capitals/spacing, update checks and model handling are plain code with unit tests. Views only draw and call them.
-- **Keep Android and iPhone in sync.** The text rules (`Cleanup`, `Formatting`, `Layout`, `Styles`, `ContextFit`) exist in Kotlin and in Swift under `ios/Shared` and should behave the same; port changes to both. Add examples to `shared-tests/formatting-cases.tsv`; on a Mac, `bash scripts/check-swift.sh` checks the Swift side.
+- **Keep Android and iPhone in sync.** The text rules (`Cleanup`, `Formatting`, `Layout`, `Styles`, `ContextFit`, `Versions`) exist in Kotlin and in Swift under `ios/Shared` and should behave the same; port changes to both. Add examples to `shared-tests/formatting-cases.tsv`; on a Mac, `bash scripts/check-swift.sh` checks the Swift side.
 - **Privacy first.** The accessibility service reads only the focused text box and never password fields. No analytics, trackers or accounts.
 - **No new libraries without a good reason.** sherpa-onnx is the one exception, for on-device speech. Open an issue to discuss before adding another.
 - **Never commit** signing keys, model files, API keys or the downloaded `android/app/libs` folder.

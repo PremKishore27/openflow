@@ -19,6 +19,9 @@ Include what you found, how to reproduce it, and which version you tested. You w
 - Network requests: model downloads from Hugging Face, an anonymous update check to GitHub, and the optional Groq or Anthropic requests.
 - No accounts, analytics or ads.
 
+- On iPhone and iPad the keyboard reads the text just before the cursor, to match capitals and spacing. It does not store or send what you type. Speech is recognised by Apple's recognizer, on the device when iOS supports that for your language; otherwise Apple processes the audio.
+- The iPhone keyboard records through a hidden web page that is built into the app. It loads nothing from the internet.
+
 ## Verifying a download
 
 Releases are built by [GitHub Actions](.github/workflows/build-apk.yml) from the source in this repository.

@@ -36,5 +36,9 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).KeyboardViewController</string>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>OpenFlow listens while you dictate.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>OpenFlow turns your speech into text, on your iPhone when iOS allows. Otherwise Apple processes the audio.</string>
 </dict>
 </plist>

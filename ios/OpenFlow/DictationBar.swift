@@ -4,9 +4,15 @@ import SwiftUI
 /// [ cancel | waveform 0:07 | done ] while you speak and shows a ripple while your words are written.
 struct DictationBar: View {
     @ObservedObject var session: DictationSession
+    var height: CGFloat = 68
+    /// The keyboard keeps one width, so its row doesn't jump. Narrower screens shrink it.
+    var fixedWidth: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var inset: CGFloat { height / 10 }
+
     private var width: CGFloat {
+        if let fixedWidth { return fixedWidth }
         switch session.phase {
         case .idle: return 68
         case .listening: return 300
@@ -27,7 +33,7 @@ struct DictationBar: View {
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
-        .frame(width: width, height: 68)
+        .frame(minWidth: fixedWidth == nil ? width : nil, maxWidth: width, minHeight: height, maxHeight: height)
         .background(Theme.vinyl.opacity(0.72), in: Capsule())
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
@@ -69,9 +75,10 @@ struct DictationBar: View {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(ink)
-                .frame(width: 54, height: 54)
+                .frame(width: height - 2 * inset, height: height - 2 * inset)
                 .background(fill, in: Circle())
-                .padding(7)
+                .padding(inset)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

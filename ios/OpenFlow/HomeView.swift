@@ -16,7 +16,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     LogoMark(size: 56)
                     Text("OpenFlow").font(.largeTitle.bold())
-                    Text("Tap the disc below and speak. Your words appear in the OpenFlow keyboard.")
+                    Text("Dictate in any app with the OpenFlow keyboard, or tap the disc below and speak.")
                         .font(.body)
                 }
                 .foregroundStyle(Theme.vinyl)

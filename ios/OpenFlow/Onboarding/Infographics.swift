@@ -63,7 +63,7 @@ struct AnyAppMock: View {
                     LogoMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("OpenFlow keyboard").font(.headline)
-                        Text("Tap, speak, swipe back.").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Tap, speak, tap the tick.").font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -117,7 +117,7 @@ struct KeyboardStepsMock: View {
                 }
                 .padding(.vertical, -6)
             }
-            Text("Full Access lets the keyboard receive your dictated text from the app. The keyboard sends nothing over the internet.")
+            Text("Full Access lets the keyboard use the microphone and your OpenFlow settings. OpenFlow doesn't store or send what you type. When your device can't recognise speech itself, Apple processes the audio.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
@@ -140,7 +140,7 @@ struct MicPermissionMock: View {
         VStack(spacing: 20) {
             Image(systemName: "mic.fill").font(.system(size: 44, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 96, height: 96).background(Theme.gradient, in: Circle())
-            Text("Your iPhone will ask like this:").font(.subheadline).foregroundStyle(.secondary)
+            Text("iOS will ask like this:").font(.subheadline).foregroundStyle(.secondary)
             Card {
                 VStack(spacing: 12) {
                     Text("“OpenFlow” would like to access the microphone")

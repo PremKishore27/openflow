@@ -17,7 +17,8 @@ Public repo: `PremKishore27/openflow` (MIT, Ko-fi sponsor link). Read `README.md
 - Commit messages and PR text carry NO Claude / Co-Authored-By trailer: the user wants only their own name in the history. AI use is disclosed in the README ("About this project").
 
 ## How it is built (keep it this way)
-- Logic out of views: `Cleanup`, `ContextFit`, `Updates` are plain code with unit tests. The Swift versions in `ios/Shared` must match the Kotlin ones.
+- Logic out of views: `Cleanup`, `ContextFit`, `Versions`, `Updates` are plain code with unit tests. The Swift versions in `ios/Shared` must match the Kotlin ones.
+- The iPhone keyboard records in place through a hidden web view (`WebAudioCapture`), because iOS refuses a keyboard the normal microphone. It falls back to opening the app. Its root view must never be fully transparent: iOS drops touches there.
 - The accessibility service reads only the focused text box, skips password fields, and stores or sends nothing it reads.
 - No analytics, ads or accounts. Network calls are limited to: model download (Hugging Face), GitHub update check, optional Anthropic request, optional Groq request (polish/edit, and audio only when "cloud transcription" is on). Cloud AI is off by default and uses the user's own key.
 - Keep `README.md`, `CHANGELOG.md`, `.github/release-notes.md`, `docs/INSTALL-*.md` and the in-app setup text consistent when behaviour changes (setup steps, button names).
