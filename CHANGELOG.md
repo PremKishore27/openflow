@@ -21,7 +21,11 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Fixed: a tap where the finger slid a little moved the bubble instead of starting it.
 - Fixed: the second half of a double tap could end the dictation, and a tap on a bubble that was fading out could record with no bubble on screen.
 - The bubble shrinks slightly under your finger, so you can see the touch landed.
-- Tried on a virtual phone, not yet on a real one.
+- Tried on a virtual phone and on one real phone (Motorola, Android 17).
+
+### Android: setup asks for the speech model
+- Once the bubble is on, setup's main button downloads the speech model (Whisper Small, 375 MB). Before, it was an optional step that was easy to miss, and the less accurate phone recognizer was used instead. You can still skip it.
+- If the model is missing and you have not skipped it, setup opens again and carries on with the download. Home shows the progress.
 
 ## 0.16.0
 

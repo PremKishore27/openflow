@@ -6,14 +6,16 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /**
- * First run: the four setup steps, in order, each opening the right Android screen. The current step is the
- * yellow one; done steps keep a green check. Shown over the tabs until the microphone and the service are on.
+ * First run: the setup steps, in order, each opening the right Android screen, then the speech model download.
+ * The current step is the yellow one; done steps keep a green check. Shown over the tabs until the microphone and
+ * the service are on and the model is downloading, downloaded or turned down.
  */
 class SetupScreen(a: SettingsActivity) : Screen(a) {
     private val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private val steps = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private val footer = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-    private val finish = kit.button("Not now") { a.closeSetup() }
+    private val finish = kit.button("Not now") { onMain() }
+    private val skip = kit.button("Skip: use the phone's recognizer", Kit.ButtonStyle.TEXT) { a.prefs.modelSkipped = true; a.closeSetup() }
     private var shown = ""
 
     override val view: View = build()
@@ -23,7 +25,7 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         col.addView(disc, LinearLayout.LayoutParams(kit.dp(64), kit.dp(64)))
         col.addView(kit.text("Set up OpenFlow", Role.DISPLAY).apply { accessibilityHeading() },
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(20) })
-        col.addView(kit.text("Do these in order. Come back here after each. Step 5 is recommended.",
+        col.addView(kit.text("Do these in order. Come back here after each.",
             Role.BODY, p.sub), LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(8) })
         steps.background = kit.rounded(p.surface, 16)
         col.addView(steps, LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(24) })
@@ -42,6 +44,7 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
         footer.apply {
             setBackgroundColor(p.ground)
             addView(finish, LinearLayout.LayoutParams(-1, -2))
+            addView(skip, LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(8) })
         }
         val scroll = ScrollView(a).apply {
             isFillViewport = true
@@ -63,6 +66,16 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
 
     override fun onShow() = render()
     override fun tick() = render()
+
+    /** The model is the one thing still to do. */
+    private fun askForModel() = a.setupComplete() && a.modelMissing() && !ModelDownloader.running
+
+    private fun download() {
+        ModelDownloader.start(a, Models.byId(a.prefs.localModel))
+        render()
+    }
+
+    private fun onMain() { if (askForModel()) download() else a.closeSetup() }
 
     private fun render() {
         val mic = a.micAllowed()
@@ -99,26 +112,33 @@ class SetupScreen(a: SettingsActivity) : Screen(a) {
             r.view.contentDescription = "Step ${i + 1}: $title. ${if (done[i]) "Done." else sub}"
             steps.addView(r.view)
         }
-        // Step 5 is optional, but without it speech goes to Google, so it is part of setup rather than hidden.
+        // Without the model speech goes to the less accurate phone recognizer, usually Google's.
         kit.divider(steps, 62)
-        val title = "Keep speech on this phone"
+        val title = "Download the speech model"
         val sub = when {
-            inUse -> "The speech model is downloaded. Your voice stays on the phone."
+            inUse -> "Downloaded. Your voice stays on the phone."
             ready -> "Downloaded, but not in use. Check Speech in Settings."
-            busy -> "Downloading: $percent%. You can carry on."
+            busy -> "Downloading: $percent%. You can carry on meanwhile."
             else -> ModelDownloader.error
-                ?: "Tap to download the speech model (${spec.totalMb} MB, use Wi-Fi). Until then your voice goes to Google."
+                ?: "More accurate than the phone's recognizer, and your voice stays here. English only. ${spec.totalMb} MB, use Wi-Fi."
         }
         val status = if (inUse) kit.text("Ready", Role.LABEL, p.good) else null
         val r = kit.row(title, sub, status, kit.stepBadge(5, inUse, mic && service && !inUse)) {
-            if (!ready && !ModelDownloader.running) ModelDownloader.start(a, spec)
-            render()
+            if (!ready && !ModelDownloader.running) download()
         }
         r.view.gravity = Gravity.CENTER_VERTICAL
         r.view.contentDescription = "Step 5: $title. $sub"
         steps.addView(r.view)
         val complete = mic && service
-        finish.text = if (complete) "Done: start using OpenFlow" else "Not now"
+        val ask = askForModel()
+        skip.visibility = if (ask) View.VISIBLE else View.GONE
+        finish.text = when {
+            !complete -> "Not now"
+            ask && ModelDownloader.error != null -> "Try the download again"
+            ask -> "Download the speech model (${spec.totalMb} MB)"
+            busy -> "Carry on while it downloads"
+            else -> "Done: start using OpenFlow"
+        }
         finish.setTextColor(if (complete) p.onAccent else p.ink)
         finish.background = kit.ripple(if (complete) kit.pill(p.accent) else kit.pill(0, p.edge), kit.pill(-1))
     }

@@ -36,7 +36,7 @@ Android asks for this before it installs any app from outside the Play Store.
 2. If **Play Protect** says the app is unrecognised or unsafe, tap **More details**, then **Install anyway**. It does this for apps that don't come from the Play Store.
 3. Tap **Open**.
 
-**You should see:** a screen called **Set up OpenFlow** with four needed steps and a recommended fifth, the speech model.
+**You should see:** a screen called **Set up OpenFlow** with four steps and a fifth, the speech model.
 
 ## Step 4: Set up OpenFlow (four steps in this order, then the model)
 
@@ -64,15 +64,24 @@ No such entry in the **⋮** menu? Go back to 4.2 and tap **OpenFlow** once more
 1. Tap **Turn on OpenFlow**, then tap **OpenFlow** under **Installed apps**.
 2. Switch on **Use OpenFlow** and tap **Allow**.
 3. Press back until you are in OpenFlow again.
-4. Tap **Done: start using OpenFlow**.
 
-**You should see:** the Home tab saying **Ready**.
+**You should see:** green checks on steps 1 to 4, and a **Download the speech model** button at the bottom.
 
 OpenFlow uses accessibility only to show its bubble and to type your words into the box you are in. It skips password boxes.
 
-## Step 5: Download a speech model (recommended)
+## Step 5: Download the speech model
 
-You can start this from step 5 on the setup screen. Without a model, OpenFlow uses your phone's built-in speech recognizer. That is less accurate, and it **usually sends your voice to Google**. A model is free, works offline and keeps your voice on the phone.
+1. Connect to **Wi-Fi**.
+2. Tap **Download the speech model (375 MB)** at the bottom of the setup screen.
+3. Tap **Carry on while it downloads**, or wait until the button says **Done: start using OpenFlow**.
+
+**You should see:** the Home tab saying **Ready**, and **Speech: Whisper Small, on this phone** once the download ends.
+
+If the download stops, open OpenFlow again: setup offers to carry on with it.
+
+You can also tap **Skip: use the phone's recognizer**. Without a model, OpenFlow uses your phone's built-in speech recognizer. That is less accurate, and it **usually sends your voice to Google**. A model is free, works offline and keeps your voice on the phone.
+
+### Choose another model (optional)
 
 1. In OpenFlow, open the **Settings** tab. The first card is **Speech**.
 2. Choose one model:

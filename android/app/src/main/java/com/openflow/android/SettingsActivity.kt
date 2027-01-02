@@ -126,7 +126,7 @@ class SettingsActivity : Activity() {
         // Turning the phone or switching dark mode rebuilds this screen: keep the tab, and a setup the user put off.
         setupDismissed = savedInstanceState?.getBoolean(KEY_SETUP_DISMISSED) ?: false
         show(savedInstanceState?.getInt(KEY_TAB)?.coerceIn(0, screens.size - 1) ?: 0)
-        if (!setupComplete() && !setupDismissed) showSetup()
+        if (setupNeeded() && !setupDismissed) showSetup()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -240,7 +240,14 @@ class SettingsActivity : Activity() {
             ?.contains(service) == true
     }
 
+    /** The bubble can work (with the phone's own recognizer if there is no speech model). */
     fun setupComplete() = micAllowed() && serviceOn()
+
+    /** On-device speech is wanted but its model is not on the phone. */
+    fun modelMissing() = prefs.useLocal && !Models.isReady(this, Models.byId(prefs.localModel))
+
+    /** Setup opens by itself: a step is missing, or the speech model is and the user has not turned it down. */
+    fun setupNeeded() = !setupComplete() || (modelMissing() && !prefs.modelSkipped && !ModelDownloader.running)
 
     fun askMic() = requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
 

@@ -1,5 +1,6 @@
 package com.openflow.android
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +88,22 @@ class ScreenRenderTest {
     @Test @Config(qualifiers = "+night") fun darkSetup() = renderSetupAndNotices()
     @Test fun lightEmpty() = renderEmpty()
     @Test @Config(qualifiers = "+night") fun darkEmpty() = renderEmpty()
+
+    /** With everything else done, setup still opens to ask for the speech model, until it is there or turned down. */
+    @Test fun setupAsksForTheSpeechModel() {
+        Renders.setupDone(true)
+        val a = Renders.launch()
+        assertTrue(a.setupNeeded())
+        Renders.viewport(a.window.decorView, "setup-model-light")
+        a.prefs.modelSkipped = true
+        assertFalse(a.setupNeeded())
+        a.prefs.modelSkipped = false
+        a.prefs.useLocal = false
+        assertFalse(a.setupNeeded())
+        a.prefs.useLocal = true
+        Renders.fakeDownloaded(Models.SMALL)
+        assertFalse(a.setupNeeded())
+    }
 
     /** Large font (the phone's biggest common setting) must not break the layout. */
     @Test @Config(qualifiers = "+night", fontScale = 1.5f) fun darkLargeFont() {

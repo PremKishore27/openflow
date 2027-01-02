@@ -139,6 +139,8 @@ class HomeScreen(a: SettingsActivity) : Screen(a) {
         }
         val spec = Models.byId(prefs.localModel)
         speechLine.text = when {
+            prefs.useLocal && ModelDownloader.running && ModelDownloader.activeId == spec.id ->
+                "Speech model downloading: ${ModelDownloader.doneBytes * 100 / ModelDownloader.totalBytes.coerceAtLeast(1)}%"
             prefs.useLocal && Models.isReady(a, spec) && !LocalSpeech.loadCrashed(a, spec) ->
                 "Speech: ${spec.title}, on this phone" +
                     if (prefs.cloudTranscriptionReady()) ", recordings also sent to Groq" else ""

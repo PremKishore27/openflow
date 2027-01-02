@@ -81,6 +81,11 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("useLocal", true)
         set(v) { sp.edit().putBoolean("useLocal", v).apply() }
 
+    /** The user chose the phone's recognizer over downloading a speech model: setup stops asking. */
+    var modelSkipped: Boolean
+        get() = sp.getBoolean("modelSkipped", false)
+        set(v) { sp.edit().putBoolean("modelSkipped", v).apply() }
+
     var localModel: String
         get() = sp.getString("localModel", Models.SMALL.id) ?: Models.SMALL.id
         set(v) { sp.edit().putString("localModel", v).apply() }
