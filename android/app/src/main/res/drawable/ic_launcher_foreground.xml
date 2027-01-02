@@ -6,7 +6,7 @@
     android:viewportHeight="108">
     <!-- Five rounded voice bars, tallest in the middle: a waveform that also reads as a voice -->
     <path
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#F2C230"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:pathData="M34,47 V61 M44,41 V67 M54,34 V74 M64,41 V67 M74,47 V61" />

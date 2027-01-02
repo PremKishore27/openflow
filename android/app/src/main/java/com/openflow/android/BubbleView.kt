@@ -294,6 +294,15 @@ class BubbleView(private val ctx: Context) {
         updateFrame()
     }
 
+    /** The disc gives a little under the finger, so a touch is seen to have landed. */
+    fun press(down: Boolean) {
+        if (!canMove()) return
+        pill.pivotX = pill.width / 2f + pill.shift
+        pill.pivotY = pill.height / 2f
+        val s = if (down) 0.9f else 1f
+        pill.animate().scaleX(s).scaleY(s).setDuration(PRESS_MS).start()
+    }
+
     /** Fades and grows in, from wherever a fade-out had got to. */
     fun appear(fresh: Boolean) {
         root.animate().cancel()
@@ -313,6 +322,9 @@ class BubbleView(private val ctx: Context) {
         // A note fading when the window went would never finish: finish it here.
         if (noteLeaving) { note.animate().cancel(); noteGone() }
         root.animate().cancel()
+        pill.animate().cancel()
+        pill.scaleX = 1f
+        pill.scaleY = 1f
         root.alpha = 1f
         root.scaleX = 1f
         root.scaleY = 1f
@@ -325,6 +337,7 @@ class BubbleView(private val ctx: Context) {
         private const val NOTE_FILL = 0xD9161619.toInt()
         private const val MORPH_MS = 280L
         private const val NOTE_MS = 150L
+        private const val PRESS_MS = 90L
         private const val APPEAR_MS = 170L
     }
 }

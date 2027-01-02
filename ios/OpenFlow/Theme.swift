@@ -14,7 +14,7 @@ enum Theme {
                                          startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
-/// The five white voice bars of the logo, without the disc behind them.
+/// The five yellow voice bars of the logo, without the disc behind them.
 struct LogoBars: View {
     var size: CGFloat
     private let heights: [CGFloat] = [0.175, 0.325, 0.5, 0.325, 0.175]
@@ -22,14 +22,14 @@ struct LogoBars: View {
     var body: some View {
         HStack(spacing: size * 0.07) {
             ForEach(0..<5, id: \.self) { i in
-                Capsule().fill(.white).frame(width: size * 0.075, height: size * heights[i])
+                Capsule().fill(Theme.yellow).frame(width: size * 0.075, height: size * heights[i])
             }
         }
         .accessibilityHidden(true)
     }
 }
 
-/// The OpenFlow logo: five white voice bars on a flat near-black circle. Same shape as the app icon.
+/// The OpenFlow logo: five yellow voice bars on a flat near-black circle. Same shape as the app icon.
 struct LogoMark: View {
     var size: CGFloat = 80
 

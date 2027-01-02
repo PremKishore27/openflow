@@ -190,7 +190,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
             }
         }
         ui.cancel.setOnClickListener { haptic(false); abort() }
-        ui.done.setOnClickListener { finish() }
+        ui.done.setOnClickListener { if (!justStarted()) finish() }
         ui.center.setOnClickListener { onTapIcon() }   // also what TalkBack triggers
         attachGestures(ui.center)
         // The bubble needs a wider or narrower window: move it and tell the view where the disc belongs, in one go.
@@ -315,7 +315,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         // Hiding needs the finger to come down into the bottom strip from above it, at least HIDE_TRAVEL_DP down,
         // so a bubble parked near the bottom (the default spot without a keyboard) is not hidden by a nudge.
         val gesture = BubbleGesture(HOLD_MS, ViewConfiguration.get(this).scaledTouchSlop.toFloat(), Float.MAX_VALUE,
-            dp(HIDE_TRAVEL_DP).toFloat())
+            dp(HIDE_TRAVEL_DP).toFloat(), tapTravelPx = dp(TAP_TRAVEL_DP).toFloat())
         var startCx = 0f
         var startBy = 0f
         var downX = 0f
@@ -330,6 +330,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                     startCx = anchorCx; startBy = anchorBy
                     dropCx = anchorCx; dropBy = anchorBy
                     dragging = false
+                    if (state == State.IDLE) ui.press(true)   // the disc answers the finger at once
                     // A press that starts while a dictation is still being written can never start a new one,
                     // even if the finger is still down when the writing ends.
                     gesture.down(t, e.rawX, e.rawY, canHold = state == State.IDLE)
@@ -341,6 +342,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                         BubbleGesture.Action.DRAG_START -> {
                             main.removeCallbacks(holdCheck)
                             dragging = true
+                            ui.press(false)
                             view.parent?.requestDisallowInterceptTouchEvent(true)
                             if (state == State.IDLE) ui.setDrag(if (gesture.overHide) BubbleView.Drag.OVER_HIDE else BubbleView.Drag.MOVING)
                         }
@@ -357,6 +359,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                 }
                 MotionEvent.ACTION_UP -> {
                     main.removeCallbacks(holdCheck)
+                    ui.press(false)
                     when (val a = gesture.up(t, e.rawX, e.rawY)) {
                         BubbleGesture.Action.TAP -> view.performClick()   // runs onTapIcon()
                         BubbleGesture.Action.HIDE -> if (state == State.IDLE) hideForAnHour() else endDrag()
@@ -366,6 +369,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     main.removeCallbacks(holdCheck)
+                    ui.press(false)
                     val a = gesture.cancel()
                     if (a == BubbleGesture.Action.DRAG_END) endDrag() else onGesture(a)
                 }
@@ -378,6 +382,11 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         when (a) {
             BubbleGesture.Action.HOLD_START -> if (state == State.IDLE) begin(hold = true)
             BubbleGesture.Action.HOLD_END -> if (state == State.LISTENING) finish()
+            // A slow tap: carry on hands-free. The notes that replace "Listening" (edit, crash) stay.
+            BubbleGesture.Action.LATCH -> if (state == State.LISTENING && readyMessage.isNotEmpty()) {
+                readyMessage = "Listening…"
+                if (!waitingForMic) setBubble(readyMessage, announce = false)
+            }
             else -> {}
         }
     }
@@ -492,10 +501,13 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     private fun onTapIcon() {
         when (state) {
             State.IDLE -> begin()
-            State.LISTENING -> finish()
+            State.LISTENING -> if (!justStarted()) finish()
             State.WORKING -> {}
         }
     }
+
+    /** The second half of a double tap lands on the bar that just opened: it must not end the dictation. */
+    private fun justStarted() = System.currentTimeMillis() - listenStartMs in 0 until DOUBLE_TAP_MS
 
     /** [hold]: started by press-and-hold, so letting go types it. */
     private fun begin(hold: Boolean = false) {
@@ -544,6 +556,7 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
         waitingForMic = true
         setBubble(note ?: if (editing) "Say how to change the selected text" else "Starting…")
         applyState()
+        if (!shown || leaving) show()   // tapped while fading out: never record without the bubble on screen
         engine?.start()
     }
 
@@ -923,6 +936,9 @@ class OpenFlowService : AccessibilityService(), Dictation.Callback {
     companion object {
         /** Press this long without moving to talk while holding. */
         const val HOLD_MS = 350L
+        /** A quick tap may slide this far and still be a tap. */
+        const val TAP_TRAVEL_DP = 24
+        const val DOUBLE_TAP_MS = 500L
         /** Dropping the bubble with the finger in this strip at the bottom of the screen hides it for an hour. */
         const val HIDE_ZONE_DP = 112
         /** ...but only after the finger has travelled at least this far down from where the press began. */

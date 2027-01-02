@@ -13,8 +13,15 @@ Newest first. The latest build is always on the [Releases](https://github.com/Pr
 - Typing and dictation tried on one real iPad (iPadOS 27). Not yet on a real iPhone.
 - Not included yet: autocorrect, word suggestions, swipe typing and emoji.
 
-### Android
-- No changes except the version number.
+### New look
+- The logo's five voice bars are now the app's own yellow, on the same near-black: app icons, in-app logo, Android bubble and the project page. Themed icons on Android 13+ still take your wallpaper's colours.
+
+### Android: the bubble answers every tap
+- Fixed: a slightly slow tap started and stopped at once ("Didn't catch that"). Lift your finger within a second and it keeps listening; hold longer to talk while holding, as before.
+- Fixed: a tap where the finger slid a little moved the bubble instead of starting it.
+- Fixed: the second half of a double tap could end the dictation, and a tap on a bubble that was fading out could record with no bubble on screen.
+- The bubble shrinks slightly under your finger, so you can see the touch landed.
+- Tried on a virtual phone, not yet on a real one.
 
 ## 0.16.0
 

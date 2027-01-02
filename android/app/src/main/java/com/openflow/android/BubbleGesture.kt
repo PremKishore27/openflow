@@ -4,14 +4,17 @@ package com.openflow.android
  * What a finger on the bubble means. Plain code, unit tested; the service feeds it touch events and a timer.
  * - Tap (released before [holdMs] without moving): hands-free, as before.
  * - Press and hold ([holdMs] without moving more than [slopPx]): talk while held; release types it.
+ *   Released before [LATCH_MS] it was only a slow tap: LATCH, it goes on listening hands-free.
  *   Once talking, moving the finger does not drag.
- * - Move before the hold time: drag. Dropping with the finger at or below [hideZoneTop] (screen y) hides it, but
+ * - Move more than [tapTravelPx], or more than [slopPx] for the hold time: drag. A quick tap that slides less is a tap.
+ *   Dropping with the finger at or below [hideZoneTop] (screen y) hides it, but
  *   only when the press began above that line and the finger went at least [minHideTravelPx] down, so a
  *   bubble parked near the bottom is not hidden by a small nudge.
  * - [down] with canHold = false (the bubble was busy when the finger came down): no talking from this press.
  */
-class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: Float, var minHideTravelPx: Float = 0f) {
-    enum class Action { NONE, TAP, HOLD_START, HOLD_END, DRAG_START, DRAG_MOVE, DRAG_END, ENTER_HIDE, LEAVE_HIDE, HIDE }
+class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: Float, var minHideTravelPx: Float = 0f,
+                    val tapTravelPx: Float = slopPx) {
+    enum class Action { NONE, TAP, HOLD_START, HOLD_END, LATCH, DRAG_START, DRAG_MOVE, DRAG_END, ENTER_HIDE, LEAVE_HIDE, HIDE }
 
     private enum class Phase { IDLE, PRESSED, HOLDING, DRAGGING }
 
@@ -20,6 +23,8 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
     private var downX = 0f
     private var downY = 0f
     private var canHold = true
+    /** The finger is further than [slopPx] from where it came down. */
+    private var strayed = false
 
     /** True while dragging with the finger over the hide zone. */
     var overHide = false; private set
@@ -29,6 +34,7 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
         downT = t; downX = x; downY = y
         this.canHold = canHold
         overHide = false
+        strayed = false
         return Action.NONE
     }
 
@@ -36,8 +42,10 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
         Phase.PRESSED -> {
             val dx = x - downX
             val dy = y - downY
+            val moved = dx * dx + dy * dy
+            strayed = moved > slopPx * slopPx
             when {
-                dx * dx + dy * dy > slopPx * slopPx -> {
+                moved > tapTravelPx * tapTravelPx || (strayed && t - downT >= holdMs) -> {
                     phase = Phase.DRAGGING
                     overHide = inHideZone(y)
                     Action.DRAG_START
@@ -56,7 +64,7 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
     }
 
     fun tick(t: Long): Action =
-        if (phase == Phase.PRESSED && canHold && t - downT >= holdMs) { phase = Phase.HOLDING; Action.HOLD_START } else Action.NONE
+        if (phase == Phase.PRESSED && canHold && !strayed && t - downT >= holdMs) { phase = Phase.HOLDING; Action.HOLD_START } else Action.NONE
 
     fun up(t: Long, x: Float, y: Float): Action {
         val was = phase
@@ -65,7 +73,7 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
         return when (was) {
             Phase.IDLE -> Action.NONE
             Phase.PRESSED -> Action.TAP
-            Phase.HOLDING -> Action.HOLD_END
+            Phase.HOLDING -> if (t - downT < LATCH_MS) Action.LATCH else Action.HOLD_END
             Phase.DRAGGING -> if (hide) Action.HIDE else Action.DRAG_END
         }
     }
@@ -84,4 +92,9 @@ class BubbleGesture(val holdMs: Long = 350, val slopPx: Float, var hideZoneTop: 
     private fun inHideZone(y: Float) = y >= hideZoneTop && downY < hideZoneTop && y - downY >= minHideTravelPx
 
     private fun reset() { phase = Phase.IDLE; overHide = false }
+
+    companion object {
+        /** A press shorter than this can't hold any speech: the microphone has only just opened. */
+        const val LATCH_MS = 1000L
+    }
 }

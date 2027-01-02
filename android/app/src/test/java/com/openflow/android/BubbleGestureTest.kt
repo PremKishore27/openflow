@@ -60,6 +60,39 @@ class BubbleGestureTest {
         assertEquals(Action.TAP, g.up(150, 106f, 104f))
     }
 
+    /** As the service sets it up: beyond 24 px it is a drag at once, between 10 and 24 px only after the hold time. */
+    private fun roomy() = BubbleGesture(holdMs = 350, slopPx = 10f, hideZoneTop = 1800f, minHideTravelPx = 200f, tapTravelPx = 24f)
+
+    @Test fun slowTapKeepsListening() {
+        // Lifted soon after the hold began: nobody has said anything yet, so this was a tap, not a talk.
+        val g = g()
+        g.down(0, 100f, 100f)
+        assertEquals(Action.HOLD_START, g.tick(350))
+        assertEquals(Action.LATCH, g.up(450, 100f, 100f))
+    }
+
+    @Test fun quickTapThatSlidesALittleIsStillATap() {
+        val g = roomy()
+        g.down(0, 100f, 100f)
+        assertEquals(Action.NONE, g.move(60, 120f, 100f))
+        assertEquals(Action.TAP, g.up(90, 120f, 100f))
+    }
+
+    @Test fun slowSmallSlideIsADragAndNeverTalks() {
+        val g = roomy()
+        g.down(0, 100f, 100f)
+        g.move(200, 115f, 100f)
+        assertEquals(Action.NONE, g.tick(350))
+        assertEquals(Action.DRAG_START, g.move(400, 116f, 100f))
+        assertEquals(Action.DRAG_END, g.up(500, 116f, 100f))
+    }
+
+    @Test fun aRealSlideIsADragAtOnce() {
+        val g = roomy()
+        g.down(0, 100f, 100f)
+        assertEquals(Action.DRAG_START, g.move(40, 130f, 100f))
+    }
+
     @Test fun holdingStartsTalkAndReleaseEnds() {
         val g = g()
         g.down(0, 100f, 100f)
@@ -80,7 +113,7 @@ class BubbleGestureTest {
         g.down(0, 100f, 100f)
         g.tick(360)
         assertEquals(Action.NONE, g.move(500, 180f, 300f))
-        assertEquals(Action.HOLD_END, g.up(900, 180f, 300f))
+        assertEquals(Action.HOLD_END, g.up(1_900, 180f, 300f))
     }
 
     @Test fun movingBeforeTheHoldIsADrag() {

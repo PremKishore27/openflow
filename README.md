@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="OpenFlow logo: five white voice bars on near-black" width="112">
+  <img src="docs/assets/logo.png" alt="OpenFlow logo: five yellow voice bars on near-black" width="112">
 </p>
 
 <h1 align="center">OpenFlow</h1>
@@ -8,9 +8,9 @@
 
 <p align="center">
   <a href="https://github.com/PremKishore27/openflow/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/PremKishore27/openflow/actions/workflows/build-apk.yml/badge.svg"></a>
-  <a href="https://github.com/PremKishore27/openflow/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/PremKishore27/openflow?label=latest&color=0B0B0F"></a>
-  <a href="https://github.com/PremKishore27/openflow/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/PremKishore27/openflow/total?color=0B0B0F"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0B0B0F"></a>
+  <a href="https://github.com/PremKishore27/openflow/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/PremKishore27/openflow?label=latest&color=F2C230"></a>
+  <a href="https://github.com/PremKishore27/openflow/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/PremKishore27/openflow/total?color=F2C230"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F2C230"></a>
 </p>
 
 OpenFlow turns your voice into clean text, and your messy "um, meet at 3, no wait, 4" into *"Meet at 4."* It's an independent, free take on the voice-typing idea you might know from tools like Wispr Flow.

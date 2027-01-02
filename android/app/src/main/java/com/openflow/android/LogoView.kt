@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.view.View
 
 /**
- * The OpenFlow disc: a near-black record with fine grooves and five white voice bars (the logo).
+ * The OpenFlow disc: a near-black record with fine grooves and five yellow voice bars (the logo).
  * The same disc is the floating bubble and the status on Home.
  * - [look] READY: the logo. HOLLOW: an outlined disc (setup not finished). RESTING: bars flat (bubble hidden).
  * - [bare]: only grooves and bars, for use on top of the bubble's translucent capsule.
@@ -27,7 +27,7 @@ class LogoView(context: Context) : View(context) {
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x30FFFFFF; style = Paint.Style.STROKE }
     private val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x16FFFFFF; style = Paint.Style.STROKE }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt()
+        color = Palette.YELLOW
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
@@ -57,7 +57,7 @@ class LogoView(context: Context) : View(context) {
                 ring.strokeWidth = maxOf(1f, s / 48f)
                 canvas.drawCircle(cx, cy, s / 2f - ring.strokeWidth / 2f, ring)
             }
-            bar.color = 0xFFFFFFFF.toInt()
+            bar.color = Palette.YELLOW
         }
         bar.strokeWidth = 6f * k
         for (i in xs.indices) {

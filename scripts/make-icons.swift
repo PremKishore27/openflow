@@ -1,5 +1,5 @@
 // Draws the OpenFlow icon art with CoreGraphics. Run on a Mac:
-//   swift scripts/make-icons.swift <output folder> [ink|paper|lime]
+//   swift scripts/make-icons.swift <output folder> [yellow|ink|paper]
 // Writes: AppIcon.png (1024, for iOS), logo-512.png (README), social-preview.png (1280x640), options.png (colour preview).
 import AppKit
 
@@ -8,12 +8,12 @@ func hex(_ v: UInt32) -> NSColor { NSColor(srgbRed: CGFloat((v >> 16) & 255) / 2
 let palettes: [String: Palette] = [
     "ink":   Palette(bg: hex(0x0B0B0F), bars: hex(0xFFFFFF), name: "Ink"),
     "paper": Palette(bg: hex(0xF5F5F7), bars: hex(0x0B0B0F), name: "Paper"),
-    "lime":  Palette(bg: hex(0x0B0B0F), bars: hex(0xC6FF3D), name: "Ink + lime"),
+    "yellow": Palette(bg: hex(0x0B0B0F), bars: hex(0xF2C230), name: "Ink + yellow"),
 ]
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
-let choice = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "ink"
-let pal = palettes[choice] ?? palettes["ink"]!
+let choice = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "yellow"
+let pal = palettes[choice] ?? palettes["yellow"]!
 
 func png(_ w: Int, _ h: Int, _ draw: (CGContext) -> Void) -> Data {
     let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
@@ -57,14 +57,14 @@ try! png(1280, 640) { ctx in
     icon(ctx, side: 300, origin: CGPoint(x: 110, y: 170), rounded: true, Palette(bg: pal.bg, bars: pal.bars, name: ""))
     ctx.setStrokeColor(pal.bars.withAlphaComponent(0.25).cgColor); ctx.setLineWidth(3)
     ctx.addPath(CGPath(roundedRect: CGRect(x: 110, y: 170, width: 300, height: 300), cornerWidth: 67, cornerHeight: 67, transform: nil)); ctx.strokePath()
-    text("OpenFlow", ctx, at: CGPoint(x: 470, y: 320), size: 124, weight: .bold, color: pal.bars)
-    text("Talk. Tap ✓. It's typed.", ctx, at: CGPoint(x: 474, y: 250), size: 52, weight: .medium, color: pal.bars.withAlphaComponent(0.85))
-    text("Free, open-source voice typing for Android and iPhone", ctx, at: CGPoint(x: 474, y: 190), size: 32, weight: .regular, color: pal.bars.withAlphaComponent(0.6))
+    text("OpenFlow", ctx, at: CGPoint(x: 470, y: 320), size: 124, weight: .bold, color: .white)
+    text("Talk. Tap ✓. It's typed.", ctx, at: CGPoint(x: 474, y: 250), size: 52, weight: .medium, color: NSColor.white.withAlphaComponent(0.85))
+    text("Free, open-source voice typing for Android, iPhone and iPad", ctx, at: CGPoint(x: 474, y: 190), size: 29, weight: .regular, color: NSColor.white.withAlphaComponent(0.6))
 }.write(to: out.appendingPathComponent("social-preview.png"))
 
 try! png(1500, 560) { ctx in
     ctx.setFillColor(hex(0xE9E9EE).cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 1500, height: 560))
-    for (i, key) in ["ink", "paper", "lime"].enumerated() {
+    for (i, key) in ["yellow", "ink", "paper"].enumerated() {
         let x = CGFloat(60 + i * 480)
         icon(ctx, side: 400, origin: CGPoint(x: x, y: 110), rounded: true, palettes[key]!)
         text(palettes[key]!.name, ctx, at: CGPoint(x: x + 140, y: 50), size: 36, weight: .semibold, color: hex(0x333340))
