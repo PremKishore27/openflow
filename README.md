@@ -30,6 +30,8 @@ Pick your device and follow the two pages in order.
 | 🤖 **Android 8.0+** | [**OpenFlow-Android.apk**](https://github.com/PremKishore27/openflow/releases/latest/download/OpenFlow-Android.apk) | [Install on Android](docs/INSTALL-ANDROID.md) | [Android user guide](docs/GUIDE-ANDROID.md) |
 | 🍎 **iPhone / iPad (iOS 17+)** | [**OpenFlow-iOS-unsigned.ipa**](https://github.com/PremKishore27/openflow/releases/latest/download/OpenFlow-iOS-unsigned.ipa) | [Install on iPhone](docs/INSTALL-IPHONE.md) (needs a computer) | [iPhone user guide](docs/GUIDE-IPHONE.md) |
 
+**Automatic updates on Android:** in [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add app** and paste `https://github.com/PremKishore27/openflow`.
+
 <sub>[All releases](https://github.com/PremKishore27/openflow/releases) · [What's new](CHANGELOG.md) · 💬 [Open an issue](https://github.com/PremKishore27/openflow/issues/new/choose) · ☕ [Support on Ko-fi](https://ko-fi.com/premboii) · 🤖 [Built with AI assistance](#about-this-project)</sub>
 
 ## How it works on each
@@ -108,7 +110,7 @@ Something not working? See **When something goes wrong** in the [Android guide](
 - [ ] Real Android phone screenshots (yours are welcome)
 - [ ] Whisper and Parakeet on iPhone and iPad
 - [ ] More languages
-- [ ] F-Droid / IzzyOnDroid listing
+- [ ] F-Droid listing
 
 ## Build it yourself
 
